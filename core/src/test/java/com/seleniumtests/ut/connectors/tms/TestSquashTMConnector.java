@@ -30,6 +30,7 @@ import io.github.bhecquet.entities.*;
 import io.github.bhecquet.exceptions.SquashTmException;
 import org.json.JSONObject;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.openqa.selenium.WebDriverException;
 import org.testng.Assert;
@@ -227,6 +228,64 @@ public class TestSquashTMConnector extends MockitoTest {
 		SquashTMConnector squash = new SquashTMConnector();
 		squash.init(connect);
 	}
+
+	@Test(groups={"ut"})
+	public void testGetTestCaseUrl() {
+
+		SquashTMConnector squash = new SquashTMConnector();
+		squash.init(connect);
+		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr});
+
+		Assert.assertEquals(squash.getTestCaseUrl(testResult), "http://myServer/test-case-workspace/test-case/1");
+	}
+
+	@Test(groups={"ut"})
+	public void testGetTestCaseUrlWithoutTestId() {
+
+		SquashTMConnector squash = new SquashTMConnector();
+		squash.init(connect);
+		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {});
+
+		Assert.assertNull(squash.getTestCaseUrl(testResult));
+	}
+
+	@Test(groups={"ut"})
+	public void testGetApiWithCredentialsIsCached() {
+
+		SquashTMConnector squash = new SquashTMConnector();
+		squash.init(connect);
+
+		try (MockedConstruction<SquashTMApi> mockedApi = mockConstruction(SquashTMApi.class)) {
+			SquashTMApi api = squash.getApi();
+
+			Assert.assertSame(api, mockedApi.constructed().get(0));
+			Assert.assertSame(squash.getApi(), api);
+		}
+	}
+
+	@Test(groups={"ut"})
+	public void testGetApiWithTokenIsCached() {
+
+		connect.remove(SquashTMConnector.TMS_USER);
+		SquashTMConnector squash = new SquashTMConnector();
+		squash.init(connect);
+
+		try (MockedConstruction<SquashTMApi> mockedApi = mockConstruction(SquashTMApi.class)) {
+			SquashTMApi api = squash.getApi();
+
+			Assert.assertSame(api, mockedApi.constructed().get(0));
+			Assert.assertSame(squash.getApi(), api);
+		}
+	}
+
+	@Test(groups={"ut"})
+	public void testGetLastExecutionReturnsNullWhenThereAreNoExecutions() {
+
+		SquashTMConnector squash = new SquashTMConnector();
+		when(iterationTestPlanItem.getExecutions()).thenReturn(Collections.emptyList());
+
+		Assert.assertNull(squash.getLastExecution(iterationTestPlanItem));
+	}
 	
 	@Test(groups={"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testInitWithoutPasswordParameter() {
@@ -404,11 +463,11 @@ public class TestSquashTMConnector extends MockitoTest {
 		squash.recordResult(testResult);
 
 		// check we call all necessary API methods to record the result
-		verify(api).setExecutionResult(iterationTestPlanItem, TestPlanItemExecution.ExecutionStatus.FAILURE, null);
+		verify(api).setExecutionResult(iterationTestPlanItem, TestPlanItemExecution.ExecutionStatus.FAILURE);
 	}
 
 	/**
-	 * Same as above, adding a comment to result, from raised exception
+	 * On a failed step, the exception message is saved as the step comment.
 	 * @param testContext
 	 */
 	@Test(groups={"ut"})
@@ -422,12 +481,23 @@ public class TestSquashTMConnector extends MockitoTest {
 		when(testResult.isSuccess()).thenReturn(false);
 		when(testResult.getStatus()).thenReturn(2);
 		when(testResult.getThrowable()).thenReturn(new WebDriverException("error from driver"));
-		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr});
+		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
 		when(iteration.addTestCase(1, null)).thenReturn(iterationTestPlanItem);
+		doReturn(execution).when(squash).getLastExecution(iterationTestPlanItem);
+		when(execution.getExecutionSteps()).thenReturn(Arrays.asList(executionStep1));
+		when(executionStep1.getName()).thenReturn("s1 - Step 1");
+
+		TestStep resultStep = mock(TestStep.class);
+		when(resultStep.getId()).thenReturn("s1");
+		when(resultStep.getStepStatus()).thenReturn(TestStep.StepStatus.FAILED);
+		SeleniumTestsContextManager.getThreadContext().getTestStepManager().getTestSteps().clear();
+		SeleniumTestsContextManager.getThreadContext().getTestStepManager().getTestSteps().add(resultStep);
 
 		squash.recordResult(testResult);
 
-		verify(api).setExecutionResult(eq(iterationTestPlanItem), eq(TestPlanItemExecution.ExecutionStatus.FAILURE), contains("error from driver"));
+		verify(api).setExecutionResult(iterationTestPlanItem, TestPlanItemExecution.ExecutionStatus.FAILURE);
+		verify(executionStep1).setStatus(TestPlanItemExecution.ExecutionStatus.FAILURE);
+		verify(executionStep1).setComment(contains("error from driver"));
 	}
 
 	@Test(groups={"ut"})
@@ -552,6 +622,7 @@ public class TestSquashTMConnector extends MockitoTest {
 		doReturn(api).when(squash).getApi();
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr});
+		when(testResult.isSuccess()).thenReturn(true);
 
 		squash.updateTestCase(testResult);
 
@@ -570,6 +641,7 @@ public class TestSquashTMConnector extends MockitoTest {
 		doReturn(api).when(squash).getApi();
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerFalseAttr});
+		when(testResult.isSuccess()).thenReturn(true);
 
 		squash.updateTestCase(testResult);
 
@@ -587,6 +659,7 @@ public class TestSquashTMConnector extends MockitoTest {
 		doReturn(api).when(squash).getApi();
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {updateTestManagerAttr});
+		when(testResult.isSuccess()).thenReturn(true);
 
 		squash.updateTestCase(testResult);
 
@@ -605,6 +678,7 @@ public class TestSquashTMConnector extends MockitoTest {
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
 		when(testMethod.getDescription()).thenReturn("Test description");
+		when(testResult.isSuccess()).thenReturn(true);
 
 		// setup TestCase mock
 		when(testCase.getId()).thenReturn(1);
@@ -644,7 +718,7 @@ public class TestSquashTMConnector extends MockitoTest {
 		verify(testCase).completeDetails();
 
 		// verify description updated
-		verify(testCase).update(eq(1), anyMap());
+		verify(testCase).update(eq(1), eq(Map.of("description", "Test description")));
 
 		// verify old steps deleted
 		mockedSquashTestStep.verify(() -> io.github.bhecquet.entities.TestStep.delete("100,101"));
@@ -667,6 +741,7 @@ public class TestSquashTMConnector extends MockitoTest {
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
 		when(testMethod.getDescription()).thenReturn("Test description");
+		when(testResult.isSuccess()).thenReturn(true);
 
 		when(testCase.getId()).thenReturn(1);
 		when(squashTestStep1.getId()).thenReturn(100);
@@ -692,6 +767,7 @@ public class TestSquashTMConnector extends MockitoTest {
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
 		when(testMethod.getDescription()).thenReturn("Test description");
+		when(testResult.isSuccess()).thenReturn(true);
 
 		when(testCase.getId()).thenReturn(1);
 		when(testCase.getTestSteps()).thenReturn(new ArrayList<>());
@@ -708,8 +784,8 @@ public class TestSquashTMConnector extends MockitoTest {
 
 		squash.updateTestCase(testResult);
 
-        // delete should NOT be called when there are no old steps
-        mockedSquashTestStep.verify(() -> io.github.bhecquet.entities.TestStep.delete(anyString()), never());
+		// delete should NOT be called when there are no old steps
+		mockedSquashTestStep.verify(() -> io.github.bhecquet.entities.TestStep.delete(anyString()), never());
 		// new step created
 		mockedSquashTestStep.verify(() -> io.github.bhecquet.entities.TestStep.create(eq(1), anyMap()));
 	}
@@ -729,6 +805,7 @@ public class TestSquashTMConnector extends MockitoTest {
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
 		when(testMethod.getDescription()).thenReturn("Test description");
+		when(testResult.isSuccess()).thenReturn(true);
 
 		when(testCase.getId()).thenReturn(1);
 		when(testCase.getTestSteps()).thenReturn(new ArrayList<>());
@@ -743,6 +820,7 @@ public class TestSquashTMConnector extends MockitoTest {
 		when(snapshot.getCheckSnapshot()).thenReturn(checkType);
 		when(snapshot.getScreenshot()).thenReturn(screenShot);
 		when(screenShot.getImagePath()).thenReturn("path/to/image.png");
+		when(screenShot.getOutputDirectory()).thenReturn("output");
 		when(step1.getSnapshots()).thenReturn(List.of(snapshot));
 
 		SeleniumTestsContextManager.getThreadContext().getTestStepManager().getTestSteps().add(step1);
@@ -753,11 +831,11 @@ public class TestSquashTMConnector extends MockitoTest {
 		squash.updateTestCase(testResult);
 
 		// verify attachment uploaded
-		verify(newSquashTestStep, times(timesCalled)).uploadAttachment(any(File.class), eq(200));
+		verify(newSquashTestStep, times(timesCalled)).uploadAttachment(eq(new File("output/path/to/image.png")), eq(200));
 	}
 
 	/**
-	 * Check that updateTestCase does NOT upload attachments for snapshots with full check type
+	 * Check that updateTestCase uploads attachments for snapshots with full check type
 	 */
 	@Test(groups={"ut"})
 	public void testUpdateTestCaseWithSnapshotFullCheckType() {
@@ -773,7 +851,7 @@ public class TestSquashTMConnector extends MockitoTest {
 	}
 
 	/**
-	 * Check that no exception is thrown when error occurs during updateTestCase
+	 * Check that errors during updateTestCase are caught and do not escape.
 	 */
 	@Test(groups={"ut"})
 	public void testUpdateTestCaseNoExceptionOnError() {
@@ -783,11 +861,28 @@ public class TestSquashTMConnector extends MockitoTest {
 		doReturn(api).when(squash).getApi();
 
 		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
+		when(testResult.isSuccess()).thenReturn(true);
 
 		mockedTestCase.when(() -> TestCase.get(1)).thenThrow(new SquashTmException("error"));
 
-		// should not throw
+		// Should reach TestCase.get and handle the failure without propagating it.
 		squash.updateTestCase(testResult);
+		mockedTestCase.verify(() -> TestCase.get(1));
+	}
+
+	@Test(groups={"ut"})
+	public void testUpdateTestCaseNotCalledWhenTestResultFailed() {
+
+		SquashTMConnector squash = spy(new SquashTMConnector());
+		squash.init(connect);
+		doReturn(api).when(squash).getApi();
+
+		when(testMethod.getAttributes()).thenReturn(new CustomAttribute[] {testIdAttr, updateTestManagerAttr});
+		when(testResult.isSuccess()).thenReturn(false);
+
+		squash.updateTestCase(testResult);
+
+		mockedTestCase.verify(() -> TestCase.get(anyInt()), never());
 	}
 	
 	/**
@@ -835,7 +930,7 @@ public class TestSquashTMConnector extends MockitoTest {
 
         squash.recordResult(testResult);
 
-        verify(api).setExecutionResult(iterationTestPlanItem, TestPlanItemExecution.ExecutionStatus.FAILURE, null);
+        verify(api).setExecutionResult(iterationTestPlanItem, TestPlanItemExecution.ExecutionStatus.FAILURE);
         // first step should be FAILURE, rest BLOCKED
         // Without updateTestManager, all are first set to BLOCKED then first overridden to FAILURE
         verify(executionStep1).setStatus(TestPlanItemExecution.ExecutionStatus.BLOCKED);
@@ -1130,33 +1225,6 @@ public class TestSquashTMConnector extends MockitoTest {
 
         // single step: first set to BLOCKED, then overridden to FAILURE
         verify(executionStep1).setStatus(TestPlanItemExecution.ExecutionStatus.BLOCKED);
-        verify(executionStep1).setStatus(TestPlanItemExecution.ExecutionStatus.FAILURE);
-    }
-
-    /**
-     * Check that on failure with a comment from exception and execution steps with updateTestManager=false
-     */
-    @Test(groups = {"ut"})
-    public void testRecordResultFailureWithCommentAndExecutionSteps(ITestContext testContext) {
-
-        SquashTMConnector squash = spy(new SquashTMConnector());
-        squash.init(connect);
-        doReturn(api).when(squash).getApi();
-
-        when(testResult.isSuccess()).thenReturn(false);
-        when(testResult.getStatus()).thenReturn(2);
-        when(testResult.getThrowable()).thenReturn(new WebDriverException("element not found"));
-        when(testMethod.getAttributes()).thenReturn(new CustomAttribute[]{testIdAttr});
-        when(iteration.addTestCase(1, null)).thenReturn(iterationTestPlanItem);
-
-        doReturn(execution).when(squash).getLastExecution(iterationTestPlanItem);
-        when(execution.getExecutionSteps()).thenReturn(Arrays.asList(executionStep1, executionStep2));
-
-        squash.recordResult(testResult);
-
-        verify(api).setExecutionResult(eq(iterationTestPlanItem), eq(TestPlanItemExecution.ExecutionStatus.FAILURE), contains("element not found"));
-        verify(executionStep1).setStatus(TestPlanItemExecution.ExecutionStatus.BLOCKED);
-        verify(executionStep2).setStatus(TestPlanItemExecution.ExecutionStatus.BLOCKED);
         verify(executionStep1).setStatus(TestPlanItemExecution.ExecutionStatus.FAILURE);
     }
 
