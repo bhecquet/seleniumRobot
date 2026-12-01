@@ -17,7 +17,7 @@
  */
 package com.seleniumtests.customexception;
 
-public class SeleniumRobotServer404Exception extends SeleniumRobotServerException {
+public class SeleniumRobotServer404Exception extends SeleniumRobotServerHttpException {
 
 	/**
 	 * 
@@ -25,14 +25,14 @@ public class SeleniumRobotServer404Exception extends SeleniumRobotServerExceptio
 	private static final long serialVersionUID = 1L;
 
 	public SeleniumRobotServer404Exception(final String message) {
-        super(message);
+        super(404, message);
     }
 
     public SeleniumRobotServer404Exception(final Throwable cause) {
-        super(cause);
+        super(404, cause);
     }
 
     public SeleniumRobotServer404Exception(final String message, final Throwable cause) {
-        super(message, cause);
+        super(404, message, cause);
     }
 }

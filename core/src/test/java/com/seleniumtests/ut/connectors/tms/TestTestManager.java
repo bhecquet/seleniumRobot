@@ -129,9 +129,20 @@ public class TestTestManager extends GenericTest {
     @Test(groups = {"ut"}, attributes = {@CustomAttribute(name = "updateTestManager", values = "true")})
     public void testGetUpdateTestManager() {
         ITestResult tr = Reporter.getCurrentTestResult();
+		tr.setStatus(ITestResult.SUCCESS);
         String config = "{'tmsType': 'squash'}";
         ITestManager manager = TestManager.getInstance(new JSONObject(config));
         Assert.assertTrue(manager.getUpdateTestManager(tr));
+
+    }
+    @Test(groups = {"ut"}, attributes = {@CustomAttribute(name = "updateTestManager", values = "true")})
+    public void testGetUpdateTestManagerFailedTest() {
+        ITestResult tr = Reporter.getCurrentTestResult();
+		tr.setStatus(ITestResult.FAILURE);
+        String config = "{'tmsType': 'squash'}";
+        ITestManager manager = TestManager.getInstance(new JSONObject(config));
+        Assert.assertFalse(manager.getUpdateTestManager(tr));
+		tr.setStatus(ITestResult.SUCCESS); // restore test result (if we are here, test is indeed successful)
 
     }
 }

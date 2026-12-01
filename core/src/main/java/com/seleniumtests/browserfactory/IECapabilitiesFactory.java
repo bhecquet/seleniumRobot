@@ -17,11 +17,12 @@
  */
 package com.seleniumtests.browserfactory;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 import org.openqa.selenium.MutableCapabilities;
-import org.openqa.selenium.ie.InternetExplorerDriver;
+import org.openqa.selenium.chromium.ChromiumOptions;
 import org.openqa.selenium.ie.InternetExplorerDriverService;
 import org.openqa.selenium.ie.InternetExplorerOptions;
 
@@ -29,12 +30,12 @@ import com.seleniumtests.customexception.ConfigurationException;
 import com.seleniumtests.driver.BrowserType;
 import com.seleniumtests.driver.DriverConfig;
 import com.seleniumtests.driver.DriverMode;
-import com.seleniumtests.util.logging.DebugMode;
 import com.seleniumtests.util.osutility.OSUtility;
 
 public class IECapabilitiesFactory extends IDesktopCapabilityFactory {
 
     public static final String SE_IE_OPTIONS = "se:ieOptions";
+	public static final String DISABLE_FEATURES_USER_DATA_DIR_S = " --disable-features= --user-data-dir=\"%s\" ";
 
 	public IECapabilitiesFactory(DriverConfig webDriverConfig) {
 		super(webDriverConfig);
@@ -74,13 +75,30 @@ public class IECapabilitiesFactory extends IDesktopCapabilityFactory {
 			
 			// put in both location as Selenium3 does not handle edge chromium properly
 			options.attachToEdgeChrome()
-				.withEdgeExecutablePath(edgeBrowserInfos.get(0).getPath());
+				.withEdgeExecutablePath(edgeBrowserInfos.getFirst().getPath());
 
 		} else {
 			options.setCapability(SeleniumRobotCapabilityType.EDGE_IE_MODE, true);
 		}
 
-	    options.withInitialBrowserUrl(webDriverConfig.getInitialUrl());
+//		System.setProperty("webdriver.ie.driver.loglevel", "TRACE");
+//		System.setProperty("webdriver.ie.driver.logfile", "d:\\tmp\\iedriver.log");
+
+		// IEDriverServer sets a feature to prevent logging in to default account, which may break test if administrators request it
+		// we pass edge option with url as it's the only way to give edge arguments to server
+		options.withInitialBrowserUrl(" --disable-features= " + webDriverConfig.getInitialUrl());
+
+	}
+
+	@Override
+	protected void updateOptionsWithSelectedBrowserInfo(MutableCapabilities options) {
+		configureAttachExistingBrowser(options); // moved here because InternetExplorerOptions.merge removed the option (it's unknown from Selenium)
+
+	}
+
+	@Override
+	protected void updateGridOptionsWithSelectedBrowserInfo(MutableCapabilities options) {
+		configureAttachExistingBrowser(options); // moved here because InternetExplorerOptions.merge removed the option (it's unknown from Selenium)
 	}
 
 	@Override
@@ -112,15 +130,5 @@ public class IECapabilitiesFactory extends IDesktopCapabilityFactory {
 			((Map<String, Object>) options.getCapability(SE_IE_OPTIONS)).put("ie.ignoreprocessmatch", true); // add this option (https://github.com/SeleniumHQ/selenium/pull/12246) because
 																											 // without it, driver searches a process ID of -1
         }
-	}
-
-	@Override
-	protected void updateOptionsWithSelectedBrowserInfo(MutableCapabilities options) {
-		configureAttachExistingBrowser(options); // moved here because InternetExplorerOptions.merge removed the option (it's unknown from Selenium)
-	}
-
-	@Override
-	protected void updateGridOptionsWithSelectedBrowserInfo(MutableCapabilities options) {
-		configureAttachExistingBrowser(options); // moved here because InternetExplorerOptions.merge removed the option (it's unknown from Selenium)
 	}
 }

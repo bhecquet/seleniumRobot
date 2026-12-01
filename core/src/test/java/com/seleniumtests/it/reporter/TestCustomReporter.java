@@ -23,6 +23,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.seleniumtests.connectors.selenium.SeleniumRobotSnapshotServerConnector;
+import com.seleniumtests.core.contexts.SeleniumRobotServerContext;
 import org.apache.commons.io.FileUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -148,10 +150,10 @@ public class TestCustomReporter extends ReporterTest {
 	 */
 	@Test(groups={"it"})
 	public void testStepReport() throws IOException {
-		executeSubTest(1, new String[] {"com.seleniumtests.it.stubclasses.StubTestClassForDriverTest"}, ParallelMode.METHODS, new String[] {"testDriverShort"});
+		executeSubTest(1, new String[] {"com.seleniumtests.it.stubclasses.StubTestClassForDriverTest"}, ParallelMode.METHODS, new String[] {"testMultipleDriver"});
 
 		// check content of the file. It should contain all fields with a value
-		String detailedReportContent = FileUtils.readFileToString(Paths.get(SeleniumTestsContextManager.getGlobalContext().getOutputDirectory(), "testDriverShort", "detailed-result.json").toFile(), StandardCharsets.UTF_8);
+		String detailedReportContent = FileUtils.readFileToString(Paths.get(SeleniumTestsContextManager.getGlobalContext().getOutputDirectory(), "testMultipleDriver", "detailed-result.json").toFile(), StandardCharsets.UTF_8);
 		Assert.assertFalse(detailedReportContent.contains(":\\\\/")); // check step has not been double encoded
 		JSONObject json = new JSONObject(detailedReportContent);
 
@@ -161,31 +163,39 @@ public class TestCustomReporter extends ReporterTest {
 		Assert.assertEquals(json.getString("failedStep"), "");
 		Assert.assertEquals(json.getString("gridnode"), "LOCAL");
 		Assert.assertEquals(json.getString("mobileApp"), "");
-		Assert.assertEquals(json.getJSONArray("steps").length(), 7);
+		Assert.assertEquals(json.getJSONArray("steps").length(), 13);
 		Assert.assertEquals(json.getJSONArray("steps").getJSONObject(3).getJSONObject("pageLoadTime").getString("page"), "DriverTestPage");
 		Assert.assertFalse(json.getString("platform").isEmpty());
 		Assert.assertTrue(json.getDouble("duration") > 0);
 		Assert.assertEquals(json.getInt("retries"), 0);
 		Assert.assertEquals(json.getString("browser"), "CHROME");
-		Assert.assertEquals(json.getString("browserVersion"), "N/A");
-		Assert.assertEquals(json.getString("name"), "testDriverShort");
+		Assert.assertNotEquals(json.getString("browserVersion"), "N/A");
+		Assert.assertEquals(json.getString("name"), "testMultipleDriver");
 		Assert.assertTrue(json.getLong("startTime") > 1760604347733L);
-		Assert.assertEquals(json.getInt("stepNumber"), 7);
+		Assert.assertEquals(json.getInt("stepNumber"), 13);
 		Assert.assertEquals(json.getString("device"), "");
 		Assert.assertEquals(json.getInt("errors"), 0);
 		Assert.assertEquals(json.getString("errorMessage"), "");
 		Assert.assertEquals(json.getString("resultUrl"), "");
+
+		Assert.assertEquals(json.getString("status"), "SUCCESS");
+		Assert.assertEquals(json.getString("rawStatus"), "SUCCESS");
+		Assert.assertEquals(json.getString("snapshotComparisonResult"), "NOT_COMPUTED");
+		Assert.assertEquals(json.getString("snapshotComparisonBehaviour"), "NOT_REQUESTED");
 		Assert.assertEquals(json.getJSONArray("infos").length(), 1);
 		Assert.assertEquals(json.getJSONArray("infos").getJSONObject(0).getString("key"), "Last State");
-		Assert.assertEquals(json.getJSONArray("pageLoads").length(), 1);
+		Assert.assertEquals(json.getJSONArray("pageLoads").length(), 2);
 		Assert.assertTrue(json.getJSONArray("pageLoads").getJSONObject(0).getString("name").startsWith("loading of DriverTestPage took"));
 		Assert.assertTrue(json.getJSONArray("pageLoads").getJSONObject(0).getString("url").contains("test.html"));
 		Assert.assertEquals(json.getJSONArray("pageLoads").getJSONObject(0).getString("page"), "DriverTestPage");
-		Assert.assertTrue(json.getLong("driverCreationDuration") > 0);
         Assert.assertEquals(json.getInt("driverFailErrorOnHub"), 0);
         Assert.assertEquals(json.getInt("driverFailHubUnavailable"), 0);
         Assert.assertEquals(json.getInt("driverFailNoMatchingNode"), 0);
         Assert.assertEquals(json.getJSONArray("nodeTags"), new JSONArray()); // should be empty
+		Assert.assertEquals(json.getJSONArray("drivers").length(), 2);
+		Assert.assertEquals(json.getJSONArray("drivers").getJSONObject(0).getString("browserName"), "chrome");
+		Assert.assertEquals(json.getJSONArray("drivers").getJSONObject(1).getString("browserName"), "chrome");
+		Assert.assertTrue(json.getJSONArray("drivers").getJSONObject(0).getInt("duration") > json.getDouble("duration"));
 	}
 
 	/**
@@ -203,7 +213,8 @@ public class TestCustomReporter extends ReporterTest {
 		Assert.assertEquals(json.getInt("failures"), 0);
 		Assert.assertEquals(json.getString("failedStep"), "_writeSomethingOnNonExistentElement");
 		Assert.assertEquals(json.getJSONArray("steps").length(), 9);
-		Assert.assertTrue(json.getJSONArray("steps").getJSONObject(6).getBoolean("failed"));
+		Assert.assertTrue(json.getJSONArray("steps").getJSONObject(5).getBoolean("failed")); // the failed step
+		Assert.assertTrue(json.getJSONArray("steps").getJSONObject(6).getBoolean("failed")); // Test end step
 		Assert.assertEquals(json.getInt("retries"), 0);
 		Assert.assertEquals(json.getInt("stepNumber"), 9);
 		Assert.assertEquals(json.getInt("errors"), 1);
@@ -211,6 +222,45 @@ public class TestCustomReporter extends ReporterTest {
 		Assert.assertEquals(json.getJSONArray("infos").length(), 1);
 		Assert.assertEquals(json.getJSONArray("infos").getJSONObject(0).getString("key"), "Last State");
 
+	}
+
+	@Test(groups={"it"})
+	public void testStepReportSuccessAfter2Retries() throws Exception {
+		try {
+			System.setProperty(SeleniumTestsContext.TEST_RETRY_COUNT, "2");
+			executeSubTest(1, new String[] {"com.seleniumtests.it.stubclasses.StubTestClass"}, ParallelMode.METHODS, new String[] {"testWithExceptionOnFirst2Exec"});
+
+			String detailedReportContent = FileUtils.readFileToString(Paths.get(SeleniumTestsContextManager.getGlobalContext().getOutputDirectory(), "testWithExceptionOnFirst2Exec", "detailed-result.json").toFile(), StandardCharsets.UTF_8);
+			JSONObject json = new JSONObject(detailedReportContent);
+
+			Assert.assertEquals(json.getInt("retries"), 2);
+			Assert.assertEquals(json.getString("status"), "SUCCESS");
+			Assert.assertEquals(json.getString("rawStatus"), "SUCCESS");
+			Assert.assertEquals(json.getInt("errors"), 0);
+			Assert.assertEquals(json.getInt("failures"), 0);
+			Assert.assertTrue(detailedReportContent.contains("played 3 times"));
+		} finally {
+			System.clearProperty(SeleniumTestsContext.TEST_RETRY_COUNT);
+		}
+	}
+
+	@Test(groups={"it"})
+	public void testStepReportFailureAfter3Retries() throws Exception {
+		try {
+			System.setProperty(SeleniumTestsContext.TEST_RETRY_COUNT, "3");
+			executeSubTest(1, new String[] {"com.seleniumtests.it.stubclasses.StubTestClass"}, ParallelMode.METHODS, new String[] {"testWithException"});
+
+			String detailedReportContent = FileUtils.readFileToString(Paths.get(SeleniumTestsContextManager.getGlobalContext().getOutputDirectory(), "testWithException", "detailed-result.json").toFile(), StandardCharsets.UTF_8);
+			JSONObject json = new JSONObject(detailedReportContent);
+
+			Assert.assertEquals(json.getInt("retries"), 3);
+			Assert.assertEquals(json.getString("status"), "FAILURE");
+			Assert.assertEquals(json.getString("rawStatus"), "FAILURE");
+			Assert.assertTrue(json.getInt("errors") > 0 || json.getInt("failures") > 0);
+			Assert.assertTrue(detailedReportContent.contains("played 4 times"));
+		} finally {
+			System.clearProperty(SeleniumTestsContext.TEST_RETRY_COUNT);
+		}
 	}
 
 	@Test(groups={"it"})
@@ -304,6 +354,7 @@ public class TestCustomReporter extends ReporterTest {
             System.setProperty(SeleniumTestsContext.RUN_MODE, "grid");
             System.setProperty(SeleniumTestsContext.WEB_DRIVER_GRID, "http://localhost:4321/wd/hub");
             System.setProperty(SeleniumTestsContext.NODE_TAGS, "local");
+            System.setProperty(SeleniumTestsContext.WEB_DRIVER_GRID_TIMEOUT, "10");
 
             createGridHubMockWithNodeOK();
 
@@ -336,6 +387,7 @@ public class TestCustomReporter extends ReporterTest {
             JSONObject json = new JSONObject(detailedReportContent);
 
             Assert.assertEquals(json.getJSONArray("nodeTags").getString(0), "local");
+			Assert.assertTrue(detailedReportContent.contains("\"local\"")); // check nodeTag has quotes
             Assert.assertEquals(json.getInt("driverFailNoMatchingNode"), 1);
             Assert.assertEquals(json.getInt("driverFailErrorOnHub"), 0);
             Assert.assertEquals(json.getInt("driverFailHubUnavailable"), 0);
@@ -343,6 +395,7 @@ public class TestCustomReporter extends ReporterTest {
             System.clearProperty(SeleniumTestsContext.RUN_MODE);
             System.clearProperty(SeleniumTestsContext.WEB_DRIVER_GRID);
             System.clearProperty(SeleniumTestsContext.NODE_TAGS);
+            System.clearProperty(SeleniumTestsContext.WEB_DRIVER_GRID_TIMEOUT);
         }
     }
 
@@ -352,6 +405,7 @@ public class TestCustomReporter extends ReporterTest {
             System.setProperty(SeleniumTestsContext.RUN_MODE, "grid");
             System.setProperty(SeleniumTestsContext.WEB_DRIVER_GRID, "http://localhost:4321/wd/hub");
             System.setProperty(SeleniumTestsContext.NODE_TAGS, "local");
+			System.setProperty(SeleniumTestsContext.WEB_DRIVER_GRID_TIMEOUT, "10");
 
             createGridHubMockWithNodeOK();
 
@@ -391,6 +445,7 @@ public class TestCustomReporter extends ReporterTest {
             System.clearProperty(SeleniumTestsContext.RUN_MODE);
             System.clearProperty(SeleniumTestsContext.WEB_DRIVER_GRID);
             System.clearProperty(SeleniumTestsContext.NODE_TAGS);
+            System.clearProperty(SeleniumTestsContext.WEB_DRIVER_GRID_TIMEOUT);
         }
     }
 
@@ -400,6 +455,7 @@ public class TestCustomReporter extends ReporterTest {
             System.setProperty(SeleniumTestsContext.RUN_MODE, "grid");
             System.setProperty(SeleniumTestsContext.WEB_DRIVER_GRID, "http://localhost:4321/wd/hub");
             System.setProperty(SeleniumTestsContext.NODE_TAGS, "local");
+			System.setProperty(SeleniumTestsContext.WEB_DRIVER_GRID_TIMEOUT, "5");
 
             createGridHubMockWithNodeOK();
 
@@ -432,6 +488,83 @@ public class TestCustomReporter extends ReporterTest {
             System.clearProperty(SeleniumTestsContext.RUN_MODE);
             System.clearProperty(SeleniumTestsContext.WEB_DRIVER_GRID);
             System.clearProperty(SeleniumTestsContext.NODE_TAGS);
+            System.clearProperty(SeleniumTestsContext.WEB_DRIVER_GRID_TIMEOUT);
         }
     }
+
+	/**
+	 * Check detailed-result.json file is updated when snapshot comparison fails
+	 */
+	@Test(groups={"it"})
+	public void testSnapshotComparisonKoChangeTestResult() throws Exception {
+		try {
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_ACTIVE, "true");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT, "true");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT_BEHAVIOUR, "changeTestResult");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_RECORD_RESULTS, "true");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_URL, "http://localhost:4321");
+
+			configureMockedSnapshotServerConnection();
+			createServerMock("GET", SeleniumRobotSnapshotServerConnector.TESTCASEINSESSION_API_URL + "15", 200, "{'testSteps': [], 'computed': true, 'isOkWithSnapshots': false}");
+
+			SeleniumTestsContextManager.removeThreadContext();
+			executeSubTest(1, new String[] {"com.seleniumtests.it.stubclasses.StubTestClass"}, ParallelMode.METHODS, new String[] {"testAndSubActions"});
+
+			// check there are 1 failed results only
+			String detailedReportContent = FileUtils.readFileToString(Paths.get(SeleniumTestsContextManager.getGlobalContext().getOutputDirectory(), "testAndSubActions", "detailed-result.json").toFile(), StandardCharsets.UTF_8);
+
+			Assert.assertTrue(detailedReportContent.contains("\"errors\": 1"));
+			Assert.assertTrue(detailedReportContent.contains("\"errorMessage\": \"class com.seleniumtests.customexception.ScenarioException: Snapshot comparison failed\""));
+			Assert.assertTrue(detailedReportContent.contains("\"value\": \"Snapshot comparison failed\""));
+			Assert.assertTrue(detailedReportContent.contains("\"status\": \"FAILURE\","));
+			Assert.assertTrue(detailedReportContent.contains("\"rawStatus\": \"SUCCESS\","));
+			Assert.assertTrue(detailedReportContent.contains("\"snapshotComparisonResult\": \"FAILURE\","));
+			Assert.assertTrue(detailedReportContent.contains("\"snapshotComparisonBehaviour\": \"CHANGE_TEST_RESULT\","));
+
+		} finally {
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_ACTIVE);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_URL);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT_BEHAVIOUR);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_RECORD_RESULTS);
+		}
+	}
+	/**
+	 * Check detailed-result.json file is updated when snapshot comparison fails
+	 * When displayOnly is chosen, status and rawStatus are the same
+	 */
+	@Test(groups={"it"})
+	public void testSnapshotComparisonKoDisplayOnly() throws Exception {
+		try {
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_ACTIVE, "true");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT, "true");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT_BEHAVIOUR, "displayOnly");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_RECORD_RESULTS, "true");
+			System.setProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_URL, "http://localhost:4321");
+
+			configureMockedSnapshotServerConnection();
+			createServerMock("GET", SeleniumRobotSnapshotServerConnector.TESTCASEINSESSION_API_URL + "15", 200, "{'testSteps': [], 'computed': true, 'isOkWithSnapshots': false}");
+
+			SeleniumTestsContextManager.removeThreadContext();
+			executeSubTest(1, new String[] {"com.seleniumtests.it.stubclasses.StubTestClass"}, ParallelMode.METHODS, new String[] {"testAndSubActions"});
+
+			// check there are 1 failed results only
+			String detailedReportContent = FileUtils.readFileToString(Paths.get(SeleniumTestsContextManager.getGlobalContext().getOutputDirectory(), "testAndSubActions", "detailed-result.json").toFile(), StandardCharsets.UTF_8);
+
+			Assert.assertTrue(detailedReportContent.contains("\"errors\": 0"));
+			Assert.assertTrue(detailedReportContent.contains("\"errorMessage\": \"\""));
+			Assert.assertTrue(detailedReportContent.contains("\"value\": \"\""));
+			Assert.assertTrue(detailedReportContent.contains("\"status\": \"SUCCESS\","));
+			Assert.assertTrue(detailedReportContent.contains("\"rawStatus\": \"SUCCESS\","));
+			Assert.assertTrue(detailedReportContent.contains("\"snapshotComparisonResult\": \"FAILURE\","));
+			Assert.assertTrue(detailedReportContent.contains("\"snapshotComparisonBehaviour\": \"DISPLAY_ONLY\","));
+
+		} finally {
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_ACTIVE);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_URL);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_COMPARE_SNAPSHOT_BEHAVIOUR);
+			System.clearProperty(SeleniumRobotServerContext.SELENIUMROBOTSERVER_RECORD_RESULTS);
+		}
+	}
 }

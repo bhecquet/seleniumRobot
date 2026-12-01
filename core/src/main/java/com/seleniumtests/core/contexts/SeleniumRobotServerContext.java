@@ -73,22 +73,19 @@ public class SeleniumRobotServerContext {
 
     // TODO: this call should be moved into postInit method as SeleniumRobotVariableServerConnector calls SeleniumTestsContextManager.getThreadContext() which may not be initialized
     public SeleniumRobotVariableServerConnector createSeleniumRobotServer(ITestResult testNGResult) {
-    	
-    	if (testNGResult == null) {
-    		return null;
-    	}
-    	
+
     	// in case we find the url of variable server and it's marked as active, use it
 		if (getSeleniumRobotServerActive() != null 
 				&& getSeleniumRobotServerActive() 
 				&& getSeleniumRobotServerUrl() != null) {
 			if (System.getProperty(SeleniumRobotLogger.MAVEN_EXECUTION) == null || System.getProperty(SeleniumRobotLogger.MAVEN_EXECUTION).equals("false")) {
-				logger.info(String.format("%s key found, and set to true, trying to get variable from variable server %s [%s]", 
+				logger.info("{} key found, and set to true, trying to get variable from variable server {} [{}]",
 							SELENIUMROBOTSERVER_ACTIVE, 
 							getSeleniumRobotServerUrl(),
-							SELENIUMROBOTSERVER_URL));
+							SELENIUMROBOTSERVER_URL);
 			}
-			SeleniumRobotVariableServerConnector vServer = new SeleniumRobotVariableServerConnector(getSeleniumRobotServerActive(), getSeleniumRobotServerUrl(), TestNGResultUtils.getTestName(testNGResult).replaceAll("^before-", ""), getSeleniumRobotServerToken());
+			String testName = testNGResult != null ? TestNGResultUtils.getTestName(testNGResult).replaceAll("^before-", "") : null;
+			SeleniumRobotVariableServerConnector vServer = new SeleniumRobotVariableServerConnector(getSeleniumRobotServerActive(), getSeleniumRobotServerUrl(), testName, getSeleniumRobotServerToken());
 			
 			if (!vServer.isAlive()) {
 				throw new ConfigurationException(String.format("Variable server %s could not be contacted", getSeleniumRobotServerUrl()));
@@ -98,7 +95,7 @@ public class SeleniumRobotServerContext {
 			
 		} else {
 			if (System.getProperty(SeleniumRobotLogger.MAVEN_EXECUTION) == null || System.getProperty(SeleniumRobotLogger.MAVEN_EXECUTION).equals("false")) {
-				logger.info(String.format("%s key not found or set to false, or url key %s has not been set", SELENIUMROBOTSERVER_ACTIVE, SELENIUMROBOTSERVER_URL));
+				logger.info("{} key not found or set to false, or url key {} has not been set", SELENIUMROBOTSERVER_ACTIVE, SELENIUMROBOTSERVER_URL);
 			}
 			return null;
 		}

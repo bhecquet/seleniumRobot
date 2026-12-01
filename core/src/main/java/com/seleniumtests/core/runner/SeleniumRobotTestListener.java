@@ -27,7 +27,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 import com.seleniumtests.reporter.logger.GenericFile;
@@ -38,7 +37,6 @@ import org.openqa.selenium.WebDriverException;
 import org.testng.*;
 import org.testng.internal.annotations.DisabledRetryAnalyzer;
 
-import com.google.common.collect.Iterables;
 import com.seleniumtests.connectors.selenium.SeleniumRobotVariableServerConnector;
 import com.seleniumtests.core.Mask;
 import com.seleniumtests.core.SeleniumTestsContext;
@@ -51,8 +49,6 @@ import com.seleniumtests.customexception.ConfigurationException;
 import com.seleniumtests.driver.CustomEventFiringWebDriver;
 import com.seleniumtests.driver.DriverMode;
 import com.seleniumtests.driver.WebUIDriver;
-import com.seleniumtests.reporter.info.Info;
-import com.seleniumtests.reporter.info.LogInfo;
 import com.seleniumtests.reporter.info.MultipleInfo;
 import com.seleniumtests.reporter.logger.ArchiveMode;
 import com.seleniumtests.reporter.logger.TestStep;
@@ -285,11 +281,13 @@ public class SeleniumRobotTestListener implements ITestListener, IInvokedMethodL
 	@Override
 	public void beforeDataProviderExecution(IDataProviderMethod dataProviderMethod, ITestNGMethod method, ITestContext context) {
 
+
 		// in case dataprovider is executed in parallel with other tests, there is no guarantee that the thread executing the dataprovider has a thread context initialized
 		try {
-			SeleniumTestsContextManager.getThreadContext();
+			SeleniumTestsContext seleniumTestsContext = SeleniumTestsContextManager.getThreadContext();
+			seleniumTestsContext.configureContext(null);
 		} catch (ConfigurationException e) {
-			SeleniumTestsContextManager.initThreadContext();
+			SeleniumTestsContextManager.initThreadContext("beforeDataProviderExecution");
 		}
 	}
 
@@ -512,11 +510,13 @@ public class SeleniumRobotTestListener implements ITestListener, IInvokedMethodL
 		} else {
 			scenarioLogger.log("Test has not started or has been skipped");
 		}
-		
-		logThrowableToTestEndStep(testResult);
+
+		// when error occurs, exception raised is not added to the step if this error is outside of a PageObject
+		// we add it there as an exception always terminates the test (except for soft assert, but this case is handled in SoftAssertion.aj)
 		WebUIDriver.logFinalDriversState(testResult);
 		tearDownStep.updateDuration();
 		TestStepManager.logTestStep(tearDownStep);
+		TestStepManager.logThrowableToTestEndStep(testResult);
 	}
 
 
@@ -547,35 +547,6 @@ public class SeleniumRobotTestListener implements ITestListener, IInvokedMethodL
 		TestNGResultUtils.getSeleniumRobotTestContext(testResult).getTestStepManager().getTestSteps().add(testStep);
 
 	}
-	
-	private void logThrowableToTestEndStep(ITestResult testResult) {
-		if (testResult.getThrowable() != null) {
-			logger.error(testResult.getThrowable().getMessage());
-			
-			// when error occurs, exception raised is not added to the step if this error is outside of a PageObject
-			// we add it there as an exception always terminates the test (except for soft assert, but this case is handled in SoftAssertion.aj)
-			TestStep lastStep = TestStepManager.getCurrentRootTestStep();
-			if (lastStep == null) {
-				// when steps are automatic, they are closed (lastStep is null) once method is finished
-				try {
-					lastStep = Iterables.getLast(SeleniumTestsContextManager.getThreadContext().getTestStepManager().getTestSteps());
-				} catch (NoSuchElementException e) {
-					// if last step does not exist, do not crash
-				} 
-			}
-			
-			if (lastStep != null) {
-				lastStep.setFailed(true);
-				lastStep.setActionException(testResult.getThrowable());
-			}
-			
-			Info lastStateInfo = TestNGResultUtils.getTestInfo(testResult).get(TestStepManager.LAST_STATE_NAME);
-			((MultipleInfo)lastStateInfo).addInfo(new LogInfo(testResult.getThrowable().getMessage()));
-		}
-	}
-	
-	
-
 
 	/**
 	 * put in thread context the test / class / method context that may have already be defined in other \@BeforeXXX method
@@ -616,8 +587,10 @@ public class SeleniumRobotTestListener implements ITestListener, IInvokedMethodL
 		// Handle Soft CustomAssertion
 		if (method.isTestMethod()) {
 			TestNGResultUtils.changeTestResultWithSoftAssertion(testResult);
-			TestNGResultUtils.changeTestResultWithSnapshotComparison(testResult);
 		}
+
+		// record current test result, so that we know what was the result of scenario before any further modification (ex: due to snapshot comparison)
+		TestNGResultUtils.setRawResult(testResult, testResult.getStatus());
 		
 		// store context in test result
 		TestNGResultUtils.setSeleniumRobotTestContext(testResult, SeleniumTestsContextManager.getThreadContext());

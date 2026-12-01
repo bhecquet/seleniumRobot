@@ -24,6 +24,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -81,6 +82,9 @@ public class PageObject extends BasePage implements IPage {
     private final PageLoadStrategy pageLoadStrategy;
     private Instant startLoading;
     private Instant stopLoading;
+    private Instant foundElementAfterLoading;
+    private long pageLoadTechnicalTimes = 0L;
+    private Object pageIdentifierElement; // declared as Object because if we declare it as an HtmlElement, usage of PageFactory.initElements will fail
 
     private static final String ERROR_ELEMENT_NOT_PRESENT = "Element %s is not present";
 
@@ -207,6 +211,7 @@ public class PageObject extends BasePage implements IPage {
 
         startLoading = Instant.now();
     	this.captureSnapshot = captureSnapshot;
+        this.pageIdentifierElement = pageIdentifierElement;
     	
     	if (pageLoadStrategy == null) {
     		this.pageLoadStrategy = robotConfig().getPageLoadStrategy();
@@ -233,18 +238,17 @@ public class PageObject extends BasePage implements IPage {
 
         // open page
         openPage(url);
+
+        logger.log("Open web page in :" + Duration.between(startLoading, stopLoading).toMillis() / 1000.0 + " seconds");
         
         // in case browser has been created outside of selenium and we attach to it, get initial window handles
         if (customEventFiringWebDriver != null && attachExistingDriverPort != null && url == null) {
-            customEventFiringWebDriver.updateWindowsHandles();
+            logExecutionTime(() -> customEventFiringWebDriver.updateWindowsHandles());
         }
 
         // add calling page and field name on element
         setPageOnElements();
 
-        assertCurrentPage(false, pageIdentifierElement);
-
-        logger.log("Open web page in :" + Duration.between(startLoading, stopLoading).toMillis() / 1000.0 + " seconds");
 
     }
 
@@ -322,6 +326,20 @@ public class PageObject extends BasePage implements IPage {
     }
 
     /**
+     * Executes the given action and measures the time (in ms) spent executing it, returning the action result.
+     * Used to removed some technical operation while measuring page loads
+     * @param action        the action to execute
+     */
+    protected void logExecutionTime(Runnable action) {
+    	Instant start = Instant.now();
+    	try {
+    		action.run();
+    	} finally {
+    		pageLoadTechnicalTimes += Duration.between(start, Instant.now()).toMillis();
+    	}
+    }
+
+    /**
      * Open page 
      * Wait for page loading
      * @param url   URL to open
@@ -331,12 +349,13 @@ public class PageObject extends BasePage implements IPage {
             // update start instant in case URL is defined because we only want page loading duration, which starts when URL is sent to browser
             startLoading = Instant.now();
             open(url);
-            customEventFiringWebDriver.updateWindowsHandles();
+            logExecutionTime(() -> customEventFiringWebDriver.updateWindowsHandles());
         }
 
         // switch to the context if we are on mobile app
-        switchToContext();
+        logExecutionTime(this::switchToContext);
         stopLoading = Instant.now();
+        foundElementAfterLoading = Instant.now();
 
         // Wait for page load is applicable only for web test and mobile webview
         // When running tests on an iframe embedded site then test will fail if this command is not used
@@ -344,16 +363,21 @@ public class PageObject extends BasePage implements IPage {
         if (customEventFiringWebDriver != null && customEventFiringWebDriver.isWebTest()) {
             waitForPageToLoad();
         } else if (SeleniumTestsContextManager.isAppTest() && captureSnapshot) {
-        	capturePageSnapshot();
-        
+        	logExecutionTime(this::capturePageSnapshot);
         }
+
+        assertCurrentPage(false, (HtmlElement) pageIdentifierElement);
+        foundElementAfterLoading = Instant.now().minus(pageLoadTechnicalTimes, ChronoUnit.MILLIS);
 
         // store the window / tab on which this page is loaded
         if (customEventFiringWebDriver != null) {
             windowHandle = customEventFiringWebDriver.getWindowHandle();
 
             // store load time
-            PageLoadTime pageLoadTime = new PageLoadTime(customEventFiringWebDriver.getCurrentUrl(), this, Duration.between(startLoading, stopLoading).toMillis());
+            PageLoadTime pageLoadTime = new PageLoadTime(customEventFiringWebDriver.getCurrentUrl(),
+                    this,
+                    Duration.between(startLoading, stopLoading).toMillis(),
+                    Duration.between(startLoading, foundElementAfterLoading).toMillis());
 
             if (TestStepManager.getCurrentOrPreviousStep() == null) {
                 logger.warn(String.format("Page load '%s' cannot be recorded - no step", pageLoadTime));
@@ -369,7 +393,7 @@ public class PageObject extends BasePage implements IPage {
     }
     
     @Override
-    protected void assertCurrentPage(boolean log, HtmlElement pageIdentifierElement) {
+    protected void  assertCurrentPage(boolean log, HtmlElement pageIdentifierElement) {
 
         if (pageIdentifierElement != null && !pageIdentifierElement.isElementPresent()) {
 
@@ -467,6 +491,17 @@ public class PageObject extends BasePage implements IPage {
     public void createOrUpdateParam(String key, String value) {
     	TestTasks.createOrUpdateParam(key, value);
     }
+
+    /**
+	 * Method for creating or updating a variable on the seleniumRobot server (or locally if server is not used)
+     * Moreover, created custom variable is specific to tuple (application, version, test environment)
+     * Variable will be stored as a variable of the current tested application
+     * @param key				name of the param
+     * @param value				value of the parameter (or new value if we update it)
+     */
+    public void createOrUpdateParam(String key, File value) {
+    	TestTasks.createOrUpdateParam(key, value);
+    }
     
     /**
 	 * Method for creating or updating a variable locally. If selenium server is not used, there is no difference with 'createOrUpdateParam'. 
@@ -491,6 +526,19 @@ public class PageObject extends BasePage implements IPage {
     	TestTasks.createOrUpdateParam(key, value, specificToVersion);
     }
 
+	/**
+     * Method for creating or updating a variable on the seleniumRobot server ONLY. This will raise a ScenarioException if variables are get from
+     * env.ini file
+     * Moreover, created custom variable is specific to tuple (application, version, test environment)
+     * @param key					name of the param
+     * @param value				value of the parameter (or new value if we update it)
+     * @param specificToVersion		if true, this param will be stored on server with a reference to the application version. This will have no effect if changing a
+     * 								current variable.
+     */
+    public void createOrUpdateParam(String key, File value, boolean specificToVersion) {
+    	TestTasks.createOrUpdateParam(key, value, specificToVersion);
+    }
+
     /**
      * Deletes the variable associated to the provided key if it's stored on server
      * @param key		Name of the variable to delete
@@ -512,6 +560,22 @@ public class PageObject extends BasePage implements IPage {
      * 								True value also means that multiple variables of the same name can be created and a timeToLive > 0 MUST be provided so that server database is regularly purged
      */
     public void createOrUpdateParam(String key, String value, boolean specificToVersion, int timeToLive, boolean reservable) {
+    	TestTasks.createOrUpdateParam(key, value, specificToVersion, timeToLive, reservable);
+    }
+
+    /**
+     * Method for creating or updating a variable. If variables are get from seleniumRobot server, this method will update the value on the server
+     * Moreover, created custom variable is specific to tuple (application, version, test environment)
+     * @param key					name of the param
+     * @param value 				value of the parameter (or new value if we update it)
+     * @param specificToVersion		if true, this param will be stored on server with a reference to the application version. This will have no effect if changing a
+     * 								current variable.
+     * @param timeToLive			if > 0, this variable will be destroyed after some days (defined by variable). A positive value is mandatory if reservable is set to true
+     * 								because multiple variable can be created
+     * @param reservable			if true, this variable will be set as reservable in variable server. This means it can be used by only one test at the same time
+     * 								True value also means that multiple variables of the same name can be created and a timeToLive > 0 MUST be provided so that server database is regularly purged
+     */
+    public void createOrUpdateParam(String key, File value, boolean specificToVersion, int timeToLive, boolean reservable) {
     	TestTasks.createOrUpdateParam(key, value, specificToVersion, timeToLive, reservable);
     }
     
@@ -830,14 +894,14 @@ public class PageObject extends BasePage implements IPage {
 
             // Navigate to app URL for browser test
             if (customEventFiringWebDriver.isWebTest()) {
-            	setWindowToRequestedSize();
+            	logExecutionTime(this::setWindowToRequestedSize);
                 customEventFiringWebDriver.navigate().to(url);
             }
         } catch (UnreachableBrowserException e) {
         	// recreate the driver without recreating the enclosing WebUiDriver
             customEventFiringWebDriver = WebUIDriver.getWebUIDriver(false).createWebDriver();
             if (customEventFiringWebDriver.isWebTest()) {
-	            setWindowToRequestedSize();
+                logExecutionTime(this::setWindowToRequestedSize);
                 customEventFiringWebDriver.navigate().to(url);
             }
         } catch (UnsupportedCommandException e) {
@@ -845,7 +909,7 @@ public class PageObject extends BasePage implements IPage {
             // recreate the driver without recreating the enclosing WebUiDriver
             customEventFiringWebDriver = WebUIDriver.getWebUIDriver(false).createWebDriver();
             if (customEventFiringWebDriver.isWebTest()) {
-            	setWindowToRequestedSize();
+                logExecutionTime(this::setWindowToRequestedSize);
                 customEventFiringWebDriver.navigate().to(url);
             }
         } catch (org.openqa.selenium.TimeoutException ex) {
@@ -902,7 +966,7 @@ public class PageObject extends BasePage implements IPage {
         } catch (Exception ex) {
 
             try {
-                ((JavascriptExecutor) customEventFiringWebDriver).executeScript(
+                customEventFiringWebDriver.executeScript(
                     "if (window.screen){window.moveTo(0, 0);window.resizeTo(window.screen.availWidth,window.screen.availHeight);}");
             } catch (Exception ignore) {
             	logger.log("Unable to maximize browser window. Exception occured: " + ignore.getMessage());
@@ -1095,13 +1159,13 @@ public class PageObject extends BasePage implements IPage {
     		// nothing
     	}
 
-        stopLoading = Instant.now();
+        stopLoading = Instant.now().minus(pageLoadTechnicalTimes, ChronoUnit.MILLIS);
     	
 
         // populate page info
     	if (captureSnapshot) {
 	        try {
-	        	capturePageSnapshot();
+	        	logExecutionTime(this::capturePageSnapshot);
 	        } catch (Exception ex) {
 	        	internalLogger.error(ex);
 	            throw ex;

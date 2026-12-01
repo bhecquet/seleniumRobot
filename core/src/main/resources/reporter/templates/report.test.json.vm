@@ -1,12 +1,20 @@
 #set($stepIdx = 0)
+#set($driverIdx = 0)
+#set($nodeTagIdx = 0)
 #set($testInfoIdx = 0)
 #set($pageLoadTimesIdx = 0)
 #set($stepsSize = $unencodedTestSteps.size())
 #set($testInfoSize = $testInfos.size())
+#set($driversSize = $drivers.size())
 #set($pageLoadTimesSize = $pageLoadTimes.size())
 {
 	"gridnode": "$gridnode",
-	"nodeTags": $nodeTags,
+	"nodeTags": [
+		#foreach( $nodeTag in $nodeTags )
+			#set($nodeTagIdx = $nodeTagIdx + 1)
+			"$nodeTag"#if( $nodeTagIdx != $nodeTags.size()),#end
+		#end
+	],
 	"errors": $errors,
 	"errorMessage": "$errorMessage",
 	"failures": $failures,
@@ -18,7 +26,12 @@
 	"stepNumber": $tests,
 	"duration": $duration,
 	"startTime": $time,
-	"driverCreationDuration": $driverCreationDuration,
+	"drivers": [
+		#foreach( $driverUsage in $drivers )
+			#set($driverIdx = $driverIdx + 1)
+			$driverUsage.asJson()#if( $driverIdx != $driversSize),#end
+		#end
+	],
 	"browser": "$browser",
 	"browserVersion": "$browserVersion",
 	"appVersion": "$version",
@@ -29,6 +42,10 @@
 	"platform": "$platform",
 	"failedStep": "$failedStep",
 	"resultUrl": "$resultUrl",
+	"status": "$status",
+	"rawStatus": "$rawStatus",
+	"snapshotComparisonResult": "$snapshotComparisonResult",
+	"snapshotComparisonBehaviour": "$snapshotComparisonBehaviour",
 	"infos": [
 		#foreach ($testInfo in $testInfos.entrySet())
 			#set($testInfoIdx = $testInfoIdx + 1)

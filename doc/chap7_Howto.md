@@ -28,9 +28,7 @@
 - [13 Access remote servers through HTTPS](#13-access-remote-servers-through-https)
 - [14 Inheritance between test applications](#14-inheritance-between-test-applications)
 - [15 Record network traffic](#15-record-network-traffic)
-- [16 Use Neoload tool to design and record End User Experience](#16-use-neoload-tool-to-design-and-record-end-user-experience)
-  - [Design mode](#design-mode)
-  - [End User Experience](#end-user-experience)
+- [16 Get timing information](#16-get-timing-information)
 - [17 Add extension to the browser](#17-add-extension-to-the-browser)
 - [18 Add current date in test-output folder](#18-add-current-date-in-test-output-folder)
   - [for windows](#for-windows)
@@ -427,48 +425,22 @@ pom.xml of each child application will declare the parent-app as dependency, not
 	  
 ### 15 Record network traffic ###
 
-Developpers sometimes use network traffic monitor inside browsers to debug display errors (latency, ...)
-For debugging test, this can also be helpful so you can activate network capture by setting the `captureNetwork` parameter to `true` when launching test
-Then, an HAR file is recorded.
+This is automatically done when using chrome / edge browsers.
+The HAR file is available in report
 
-**INFO**: Network capture is only available with DIRECT and MANUAL proxy settings. Other settings are forbidden because the recording proxy cannot know the address and port of your corporate proxy in automatic mode
+### 16 Get timing information ###
 
-**WARN**: If using manual steps with network capture, beware that test steps are only recorded once the driver is created. This means that with the code below, step "Write" will not be displayed in HAR capture. Traffic will still be recorded in the init step (named with the test name). Driver is created with the call to `new DriverTestPage(true)`.
-	
-```java
-	addStep("Write");
-	DriverTestPage page = new DriverTestPage(true)
-		._writeSomething();
-	addStep("Reset");
-	page._reset();
-```
-	  
-### 16 Use Neoload tool to design and record End User Experience ###
+SeleniumRobot records timing information that can be then used in tools like ELK, ...
 
-Neoload is a tool that performs load testing on application. It also interfaces with Selenium to record test session timing using a real browser
-Official documentation is there: [https://www.neotys.com/documents/doc/neoload/latest/en/html/#24373.htm](https://www.neotys.com/documents/doc/neoload/latest/en/html/#24373.htm)
+These data are located in detailed-result.json file, in each test subdirectory
 
-Selenium can be used for 2 purposes: create project details from a browsing session (design mode) and measure browsing session timing (End User Experience)
+You can find 
+- 'steps' data which give you among others: 'name', 'duration', 'status', ...
+- 'pageLoads' data which focus on `new SomePage()` calls where 'url', 'loadTime' and 'elementFoundTime' give you information specifically about page loading
 
-#### Design mode ####
-	  
-To enable Design mode, you have to add `-Dnl.selenium.proxy.mode=Design` to the options given to SeleniumRobot. Moreover, add the option `-DneoloadUserPath=<userPath>` so that design mode is active. UserPath is the name of the scenario being recorded
-
-In this mode, driver is configured with a proxy pointing to the neoload API (localhost:8090 by default). Other design API URL can be configured with option `-Dnl.design.api.url=<URL>`. see Configuration options [here](https://www.neotys.com/documents/doc/neoload/latest/en/html/#8278.htm) .
-<br/>
-So any other configured proxy will be overridden (BrowsermobProxy or manual proxy settings). If you need to go through a proxy for your tests (e.g: a corporate proxy), this proxy needs to be set into Neoload itself.
-
-For test to start, prerequisites are:
-- Neoload is started somewhere
-- if not local, option `-Dnl.design.api.url=<URL>` is set to the remote neoload instance
-- remote neoload instance has a loaded project
-- some licences are reserved to neoload instance
-
-#### End User Experience ####
-
-To enable End User Experience, you have to add `-Dnl.selenium.proxy.mode=EndUserExperience` and `-DneoloadUserPath=<userPath>`
-
-Test MUST be started from Neoload itself, either through a java test script action or a command line action. Launching options are the same as for any other test launching. See chap4_Run_tests for details. .
+`step.duration` contains all actions from the start of the step (or sub-step). All technical duration like taking snapshots are removed
+`pageLoads.loadTime` gives the time taken by the browser to be ready
+`pageLoads.elementFoundTime` gives the time until the element(s) searched on PageObject creation is found
 	  
 ### 17 Add extension to the browser ###
 
@@ -620,14 +592,25 @@ To enable this feature you must:
 Then, inside your test scripts, you must add snapshots with
 
 ```java
-capturePageSnapshot(<pic_name>, SnapshotCheckType.TRUE);
+capturePageSnapshot(<pic_name>, SnapshotCheckType.FULL);
 ```
 or
 
 ```java
-captureElementSnapshot(<pic_name>, <myWebElement>, SnapshotCheckType.TRUE);
+captureElementSnapshot(<pic_name>, <myWebElement>, SnapshotCheckType.FULL);
 ```
 Only the snapshots taken this way will be sent to server.
+
+You can also compare snapshots by zones instead of pixels. For each zone, algorithm will try to match with 80% confidence in an area around the source zone
+
+```java
+capturePageSnapshot(<pic_name>, SnapshotCheckType.ZONES);
+```
+
+In this case, if a threshold is applied, percentage of errors is calculated on the surface of zones marked as different, compared to the surface of the whole image
+```java
+captureElementSnapshot("result",  result, SnapshotCheckType.ZONES.withThreshold(1.5));
+```
 
 This, way, a new tab will be added in HTML report, showing the comparison. 
 By default, snapshot taken this way are kept 30 days. If you want a different duration, set the parameter `seleniumRobotServerSnapshotsTtl` to another value.
@@ -636,7 +619,6 @@ Parameter `snapshotComparisonResult` allow to control the way snapshot compariso
 
 - `displayOnly` will add a `red` or `green` bullet (and color snapshot comparison tab) in HTML result. This is only an information
 - `changeTestResult` will do same as `displayOnly` but also set test result to 'KO' if functional test is 'OK' but snapshot comparison is 'KO'
-- `addTestResult` will add a new test result (in all reports, not only HTML) for storing snapshot comparison result. This result will be named 'snapshot-<test_name>'
 
 ![](images/snapshot-result.png)
 

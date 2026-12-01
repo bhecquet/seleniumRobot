@@ -1,5 +1,6 @@
 package com.seleniumtests.connectors.tms.squash;
 
+import com.seleniumtests.reporter.logger.Check;
 import io.github.bhecquet.SquashTMApi;
 import io.github.bhecquet.entities.*;
 
@@ -337,7 +338,7 @@ public class SquashTMConnector extends TestManager {
             createTestSteps(testResult, testCase);
 
         } catch (Exception e) {
-            logger.error(String.format("Could not update Test Case for test method %s: %s", TestNGResultUtils.getTestName(testResult), e.getMessage()));
+            logger.error("Could not update Test Case for test method {}: {}", TestNGResultUtils.getTestName(testResult), e.getMessage());
         }
     }
 

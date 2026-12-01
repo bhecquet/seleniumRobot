@@ -5,7 +5,7 @@
 
 	<groupId>com.infotel.seleniumRobot</groupId>
 	<artifactId>core-parent-selenium4</artifactId>
-	<version>5.2.8-SNAPSHOT</version>
+	<version>5.2.11-SNAPSHOT</version>
 	<packaging>pom</packaging>
 
 	<name>selenium robot</name>
@@ -51,12 +51,12 @@
 
 		<!-- /!\ when changing selenium version, do not forget to change selenium-api version in project file (for aspectj build path) -->
 		<!-- /!\ Also change version in SeleniumTestContextManager.java -->
-		<selenium.version>4.43.0</selenium.version>
-		<htmlunitdriver.version>4.43.0</htmlunitdriver.version>
+		<selenium.version>4.50.0</selenium.version>
+		<htmlunitdriver.version>4.48.0</htmlunitdriver.version>
 		<appium.version>10.1.1</appium.version>
 		<log4j.version>2.25.2</log4j.version>
 		<unirest.version>4.5.1</unirest.version>
-		<aspectj.version>1.9.25</aspectj.version>
+		<aspectj.version>1.9.25.1</aspectj.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
@@ -149,17 +149,17 @@
 			<dependency>
 				<groupId>com.infotel.seleniumRobot</groupId>
 				<artifactId>seleniumRobot-windows-driver</artifactId>
-				<version>[5.0.1,)</version>
+				<version>[5.1.60,)</version>
 			</dependency>
 			<dependency>
 				<groupId>com.infotel.seleniumRobot</groupId>
 				<artifactId>seleniumRobot-linux-driver</artifactId>
-				<version>[5.0.1,)</version>
+				<version>[5.1.60,)</version>
 			</dependency>
 			<dependency>
 				<groupId>com.infotel.seleniumRobot</groupId>
 				<artifactId>seleniumRobot-mac-driver</artifactId>
-				<version>[5.0.1,)</version>
+				<version>[5.1.60,)</version>
 			</dependency>
 			<dependency>
 				<groupId>com.konghq</groupId>

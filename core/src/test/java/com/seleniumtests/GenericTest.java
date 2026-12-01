@@ -29,6 +29,7 @@ import org.testng.ITestContext;
 import org.testng.ITestNGMethod;
 import org.testng.ITestResult;
 import org.testng.annotations.AfterClass;
+import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.internal.TestNGMethod;
 import org.testng.internal.TestResult;
@@ -58,7 +59,7 @@ public class GenericTest extends ParentTest {
 	public void initTest(final ITestContext testNGCtx, final ITestResult testResult) {
 		System.setProperty("applicationName", "core");
 		SeleniumTestsContextManager.initGlobalContext(testNGCtx);
-		SeleniumTestsContextManager.initThreadContext(testNGCtx, testResult);
+		SeleniumTestsContextManager.initThreadContext(testNGCtx, testResult, "");
 		SeleniumTestsContextManager.getThreadContext().setSoftAssertEnabled(false);
 		SeleniumTestsContextManager.getGlobalContext().setSoftAssertEnabled(false);
 		SeleniumTestsContextManager.getThreadContext().setVideoCapture(VideoCaptureMode.FALSE.toString());
@@ -78,7 +79,7 @@ public class GenericTest extends ParentTest {
 		System.setProperty("applicationName", "core");
 		SeleniumTestsContextManager.initGlobalContext(testNGCtx);
 		try {
-			SeleniumTestsContextManager.initThreadContext(testNGCtx, generateResult(testNGCtx, getClass()));
+			SeleniumTestsContextManager.initThreadContext(testNGCtx, generateResult(testNGCtx, getClass()), "");
 		} catch (NoSuchMethodException | SecurityException | NoSuchFieldException | IllegalArgumentException
 				| IllegalAccessException e) {
 			// ignore

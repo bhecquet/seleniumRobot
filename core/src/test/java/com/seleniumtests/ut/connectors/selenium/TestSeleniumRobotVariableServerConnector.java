@@ -17,16 +17,12 @@
  */
 package com.seleniumtests.ut.connectors.selenium;
 
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -171,6 +167,15 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 		Assert.assertEquals((int)connector.createTestCase("Test1"), 3);
 		Assert.assertEquals(connector.getVersionId(), 4);
 	}
+
+	@Test(groups= {"ut"})
+	public void testServerActiveAndAliveWithoutTest() throws UnirestException {
+		configureMockedVariableServerConnection();
+		SeleniumRobotVariableServerConnector connector = spy(new SeleniumRobotVariableServerConnector(true, SERVER_URL, null, null));
+		Assert.assertTrue(connector.getActive());
+
+		verify(connector, never()).createTestCase(any());
+	}
 	
 	/**
 	 * test exception is raised if no token is provided whereas server is secured
@@ -232,8 +237,8 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 		Map<String, TestVariable> variables = connector.getVariables();
 		Assert.assertEquals(variables.get("key1").getValue(), "value1");
 		Assert.assertEquals(variables.get("key2").getValue(), "value2");
-		Assert.assertNull(variables.get("key1").getFileName()); //Check with uploadFile: null in the json
-		Assert.assertNull(variables.get("key2").getFileName()); //Check with no key uploadFile in the json
+		Assert.assertNull(variables.get("key1").getRemoteFileUrl()); //Check with uploadFile: null in the json
+		Assert.assertNull(variables.get("key2").getRemoteFileUrl()); //Check with no key uploadFile in the json
 		
 		verify(variablesRequest).queryString("reserve", true);
 		verify(variablesRequest).queryString("version", 4);
@@ -254,8 +259,8 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
         Map<String, TestVariable> variables = connector.getVariables();
 
         Assert.assertEquals(variables.get("key1").getValue(), "value1");
-        Assert.assertNull(variables.get("key1").getFileName());
-        Assert.assertEquals(variables.get("key3").getFileName(), "http://127.0.0.1:8000/media/appName/testStandardDataProvider.csv");
+        Assert.assertNull(variables.get("key1").getRemoteFileUrl());
+        Assert.assertEquals(variables.get("key3").getRemoteFileUrl(), "http://127.0.0.1:8000/media/appName/testStandardDataProvider.csv");
         Assert.assertEquals(variables.get("key3").getValue().toString(), Paths.get(SeleniumTestsContextManager.getDatasetPath(), "DEV", "testStandardDataProvider.csv").toString());
     }
 
@@ -402,21 +407,22 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 	}
 	
 	/**
-	 * get variables failes with error on server side
+	 * get variables fails with error on server side
 	 */
-	@Test(groups= {"ut"}, expectedExceptions = SeleniumRobotServerException.class)
+	@Test(groups= {"ut"})
 	public void testGetVariablesFailed() throws UnirestException {
 
 		configureMockedVariableServerConnection();
 		createServerMock(SERVER_URL, "GET", SeleniumRobotVariableServerConnector.VARIABLE_API_URL, 404, "{}");
 
 		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
-		Map<String, TestVariable> variables = connector.getVariables();
-		Assert.assertEquals(variables.get("key1").getValue(), "value1");
-		Assert.assertEquals(variables.get("key2").getValue(), "value2");
+		Assert.assertThrows(SeleniumRobotServerException.class, connector::getVariables);
+
+		// check server is called only once for variable as it's a 4xx error
+		mockedUnirest.get().verify(() -> Unirest.get(contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)));
 	}
 	
-	@Test(groups= {"ut"}, expectedExceptions = SeleniumRobotServerException.class)
+	@Test(groups= {"ut"})
 	public void testGetVariablesWithNetworkError() throws UnirestException {
 		
 		configureMockedVariableServerConnection();
@@ -424,12 +430,26 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 		when(req.asString()).thenThrow(UnirestException.class);
 		
 		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
-		Map<String, TestVariable> variables = connector.getVariables();
-		Assert.assertEquals(variables.get("key1").getValue(), "value1");
-		Assert.assertEquals(variables.get("key2").getValue(), "value2");
+		Assert.assertThrows(SeleniumRobotServerException.class, connector::getVariables);
+
+		// check server is called 3 times because of a Unirest error
+		mockedUnirest.get().verify(() -> Unirest.get(contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)), times(3));
+	}
+
+	@Test(groups= {"ut"})
+	public void testGetVariablesWithHttp500Error() throws UnirestException {
+
+		configureMockedVariableServerConnection();
+		createServerMock(SERVER_URL, "GET", SeleniumRobotVariableServerConnector.VARIABLE_API_URL, 500, "{}");
+
+		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
+		Assert.assertThrows(SeleniumRobotServerException.class, connector::getVariables);
+
+		// check server is called 3 times because of a "500" error
+		mockedUnirest.get().verify(() -> Unirest.get(contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)), times(3));
 	}
 	
-	@Test(groups = {"ut"}, expectedExceptions = SeleniumRobotServerException.class)
+	@Test(groups = {"ut"})
     public void testGetVariableFileFailed() throws UnirestException {
 
         configureMockedVariableServerConnection();
@@ -438,14 +458,15 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 
         SeleniumRobotVariableServerConnector connector = new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
         SeleniumTestsContextManager.getThreadContext().setVariableServer(connector);
-        Map<String, TestVariable> variables = connector.getVariables();
-        connector.getVariableFile(variables.get("key3"));
+		Assert.assertThrows(SeleniumRobotServerException.class, connector::getVariables);
     }
 
 	@Test(groups= {"ut"})
 	public void testVariableUpdateExistingVariable() throws UnirestException {
 		
 		configureMockedVariableServerConnection();
+		MultipartBody updateVariableRequestWithFile = (MultipartBody) createServerMock(SERVER_URL, "PATCH", String.format(SeleniumRobotVariableServerConnector.EXISTING_VARIABLE_API_URL, 12), 200, "{'id': 12, 'name': 'custom.test.variable.key', 'value': 'value', 'uploadFile': null, 'reservable': false}", "body");
+
 		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
 		TestVariable existingVariable = new TestVariable(12, "key", "value", false, TestVariable.TEST_VARIABLE_PREFIX + "key");
 		TestVariable variable = connector.upsertVariable(existingVariable, true);
@@ -453,6 +474,32 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 		mockedUnirest.get().verify(() -> Unirest.patch(ArgumentMatchers.contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)));
 		
 		Assert.assertEquals(variable.getValue(), "value");
+
+		// check value is sent, and uploadFile set to null
+		verify(updateVariableRequestWithFile).field("value", "value");
+		verify(updateVariableRequestWithFile).field("uploadFile", "");
+	}
+
+	@Test(groups= {"ut"})
+	public void testVariableUpdateExistingVariableContainingFile() throws UnirestException, IOException {
+
+		File tmpFile = Files.createTempFile("tmp", "tmp").toFile();
+		tmpFile.deleteOnExit();
+
+		configureMockedVariableServerConnection();
+		MultipartBody updateVariableRequestWithFile = (MultipartBody) createServerMock(SERVER_URL, "PATCH", String.format(SeleniumRobotVariableServerConnector.EXISTING_VARIABLE_API_URL, 12), 200, "{'id': 12, 'name': 'custom.test.variable.key', 'value': 'value', 'uploadFile': null, 'reservable': false}", "body");
+
+		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
+		TestVariable existingVariable = new TestVariable(12, "key", tmpFile, false, TestVariable.TEST_VARIABLE_PREFIX + "key");
+		TestVariable variable = connector.upsertVariable(existingVariable, true);
+
+		mockedUnirest.get().verify(() -> Unirest.patch(ArgumentMatchers.contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)));
+
+		Assert.assertEquals(variable.getValue(), "value");
+
+		// check value is sent as empty, and uploadFile set to a file
+		verify(updateVariableRequestWithFile).field("value", "");
+		verify(updateVariableRequestWithFile).field(eq("uploadFile"), any(File.class));
 	}
 
 	@Test(groups= {"ut"})
@@ -550,12 +597,13 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 	public void testVariableRecreateExistingVariable() throws UnirestException {
 		
 		configureMockedVariableServerConnection();
+
 		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
-		TestVariable existingVariable = new TestVariable(12, "key", "value", false, "key");
+		TestVariable existingVariable = new TestVariable(22, "key", "value", false, "key");
 		TestVariable variable = connector.upsertVariable(existingVariable, true);
 
 		mockedUnirest.get().verify(() -> Unirest.post(ArgumentMatchers.contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)));
-		
+
 		Assert.assertEquals(variable.getValue(), "value");
 	}
 	
@@ -563,6 +611,8 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 	public void testVariableCreateNewVariable() throws UnirestException {
 		
 		configureMockedVariableServerConnection();
+		MultipartBody createVariableRequestWithFile = (MultipartBody) createServerMock(SERVER_URL, "POST", SeleniumRobotVariableServerConnector.VARIABLE_API_URL, 200, "{'id': 13, 'name': 'custom.test.variable.key', 'value': 'value', 'uploadFile': null, 'reservable': false}", "body");
+
 		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
 		TestVariable existingVariable = new TestVariable("key", "value");
 		TestVariable variable = connector.upsertVariable(existingVariable, true);
@@ -572,6 +622,33 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 		Assert.assertEquals(variable.getValue(), "value");
 		Assert.assertEquals(variable.getName(), "key");
 		Assert.assertEquals(variable.getInternalName(), TestVariable.TEST_VARIABLE_PREFIX + "key");
+
+		// check value is sent, and uploadFile set to null
+		verify(createVariableRequestWithFile).field("value", "value");
+		verify(createVariableRequestWithFile).field("uploadFile", "");
+	}
+
+	@Test(groups= {"ut"})
+	public void testVariableCreateNewVariableWithFile() throws UnirestException, IOException {
+		File tmpFile = Files.createTempFile("tmp", "tmp").toFile();
+		tmpFile.deleteOnExit();
+
+		configureMockedVariableServerConnection();
+		MultipartBody createVariableRequestWithFile = (MultipartBody) createServerMock(SERVER_URL, "POST", SeleniumRobotVariableServerConnector.VARIABLE_API_URL, 200, "{'id': 13, 'name': 'custom.test.variable.key', 'value': 'value', 'uploadFile': null, 'reservable': false}", "body");
+
+		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
+		TestVariable existingVariable = new TestVariable("key", tmpFile);
+		TestVariable variable = connector.upsertVariable(existingVariable, true);
+
+		mockedUnirest.get().verify(() -> Unirest.post(ArgumentMatchers.contains(SeleniumRobotVariableServerConnector.VARIABLE_API_URL)));
+
+		Assert.assertEquals(variable.getValue(), "value");
+		Assert.assertEquals(variable.getName(), "key");
+		Assert.assertEquals(variable.getInternalName(), TestVariable.TEST_VARIABLE_PREFIX + "key");
+
+		// check value is sent as empty, and uploadFile set to provided file
+		verify(createVariableRequestWithFile).field("value", "");
+		verify(createVariableRequestWithFile).field(eq("uploadFile"), any(File.class));
 	}
 
 	@Test(groups= {"ut"})
@@ -718,6 +795,13 @@ public class TestSeleniumRobotVariableServerConnector extends ConnectorsTest {
 		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
 		connector.createTestCase("foo");
 		verify(createTestCaseRequest, never()).header(eq("Authorization"), anyString());
+	}
+
+	@Test(groups= {"ut"}, expectedExceptions = ConfigurationException.class)
+	public void testCreateTestCaseWithoutName() throws UnirestException {
+		configureMockedVariableServerConnection();
+		SeleniumRobotVariableServerConnector connector= new SeleniumRobotVariableServerConnector(true, SERVER_URL, "Test1", null);
+		connector.createTestCase(null);
 	}
 	
 	/**
