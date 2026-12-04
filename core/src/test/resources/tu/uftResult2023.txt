@@ -25542,11 +25542,11 @@ déroulés SANS INCIDENT]]></Value>
             <Environment>
                 <Timezone>+01:00:00</Timezone>
                 <Locale>français (France)</Locale>
-                <User>ITSOC\sp37863</User>
+                <User>user</User>
                 <CpuInfo>Intel(R) Xeon(R) CPU E5-2660 v3 @ 2.60GHz</CpuInfo>
                 <NumberOfCores>2</NumberOfCores>
                 <TotalMemory>8191</TotalMemory>
-                <HostName>itsoc.itmma.fr\SFVIA059</HostName>
+                <HostName>myHost</HostName>
                 <OSInfo>Windows 10</OSInfo>
             </Environment>
             <TestedApplications/>

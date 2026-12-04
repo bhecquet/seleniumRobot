@@ -93,8 +93,8 @@
 <General productName="Micro Focus Unified Functional Testing"
         productVer="15.0.1"
         os=""
-        host="PP20061968"
-        qcserver="http://z6i7222v.itsoc.itmma.fr:8080/qcbin"
+        host="myMachine"
+        qcserver="http://myServer.fr:8080/qcbin"
         qcproject="VNR.VALIDATION_2012">
     <DocLocation><![CDATA[[ALM] Subject\QTP Tests\SalesForce\MRH_M_SC02_CAS01_Devis_SF]]></DocLocation>
 </General>

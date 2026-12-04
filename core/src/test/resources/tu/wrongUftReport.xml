@@ -80,7 +80,7 @@
 																																																																															]
 																																																																															>
 <Report ver="2.0" tmZone="Paris, Madrid">
-	<General productName="Micro Focus Unified Functional Testing" productVer="15.0.1" os="" host="PP20061968" qcserver="http://z6i7222v.itsoc.itmma.fr:8080/qcbin" qcproject="VNR.VALIDATION_2012">
+	<General productName="Micro Focus Unified Functional Testing" productVer="15.0.1" os="" host="myHost" qcserver="http://myServer.fr:8080/qcbin" qcproject="VNR.VALIDATION_2012">
 		<DocLocation><![CDATA[[ALM] Subject\OUTILLAGE\Tests_BHE\test1]]></DocLocation>
 	</General>
 	<Doc rID="T1" productName="Micro Focus Unified Functional Testing">

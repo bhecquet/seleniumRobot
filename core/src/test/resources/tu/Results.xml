@@ -150,7 +150,7 @@
 	<!ELEMENT ParamVal ( #PCDATA )>
 ]>
 <Report ver="2.0" tmZone="Paris, Madrid">
-	<General productName="Micro Focus Unified Functional Testing" productVer="15.0.1" os="" host="SFVIA018" qcserver="http://z6i7222v.itsoc.itmma.fr:8080/qcbin" qcproject="VNR.VALIDATION_2012">
+	<General productName="Micro Focus Unified Functional Testing" productVer="15.0.1" os="" host="ABCDEF" qcserver="http://myserver.fr:8080/qcbin" qcproject="VNR.VALIDATION_2012">
 		<DocLocation>
 			<![CDATA[[ALM] Subject\QTP Tests\P9\MRH_2018\SCENARIO_01\MRH_M_SC01_CAS01_AN]]>
 		</DocLocation>
