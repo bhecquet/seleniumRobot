@@ -812,6 +812,7 @@
 							<goal>single</goal> 
 				      	</goals>
 				      	<configuration>
+							<skipAssembly>true</skipAssembly> <!-- not produced anymore -->
 				      		<finalName>seleniumRobot-${project.artifactId}</finalName>
 				      		<appendAssemblyId>false</appendAssemblyId>
 				     		<archiveBaseDirectory>${project.build.directory}</archiveBaseDirectory>
