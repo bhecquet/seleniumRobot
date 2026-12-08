@@ -24,6 +24,7 @@
 	    <sonar.projectKey>bhecquet_seleniumRobot-core</sonar.projectKey>
 		<surefireArgLine />
 		<failsafeArgLine />
+		<skipZipAssembly>true</skipZipAssembly>
 		<microsoft.kiota.version>1.8.10</microsoft.kiota.version>
 	</properties>
 
@@ -812,7 +813,7 @@
 							<goal>single</goal> 
 				      	</goals>
 				      	<configuration>
-							<skipAssembly>true</skipAssembly> <!-- not produced anymore -->
+							<skipAssembly>${skipZipAssembly}</skipAssembly> <!-- not produced anymore -->
 				      		<finalName>seleniumRobot-${project.artifactId}</finalName>
 				      		<appendAssemblyId>false</appendAssemblyId>
 				     		<archiveBaseDirectory>${project.build.directory}</archiveBaseDirectory>
