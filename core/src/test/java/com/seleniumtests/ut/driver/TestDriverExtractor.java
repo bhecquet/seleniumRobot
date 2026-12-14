@@ -82,6 +82,16 @@ public class TestDriverExtractor extends MockitoTest {
 		}
 		Assert.assertTrue(Paths.get(driverPath.toString(), String.format("version_%s.txt", DRIVER_VERSION)).toFile().exists());
 	}
+
+	@Test(groups={"ut"})
+	public void testDriverExtractionNull() {
+		Assert.assertNull(extractor.extractDriver(null));
+	}
+
+	@Test(groups={"ut"})
+	public void testDriverExtractionEmpty() {
+		Assert.assertNull(extractor.extractDriver(""));
+	}
 	
 	/**
 	 * Driver file already exists with version file up to date

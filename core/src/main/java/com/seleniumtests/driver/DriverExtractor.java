@@ -87,7 +87,7 @@ public class DriverExtractor {
 	 */
 	public String extractDriver(String driverName) {
 		
-		if (driverName == null) {
+		if (driverName == null || driverName.isEmpty()) {
 			return null;
 		}
 		

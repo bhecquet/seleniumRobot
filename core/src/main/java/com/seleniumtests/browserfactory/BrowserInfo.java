@@ -44,9 +44,10 @@ import com.sun.jna.platform.win32.Advapi32Util;
 import com.sun.jna.platform.win32.Win32Exception;
 import com.sun.jna.platform.win32.WinReg;
 
-public class 	BrowserInfo {
+public class BrowserInfo {
 	
 	private static final String USER_NAME = "user.name";
+	public static final String DRIVER_DOWNLOADED = "";
 
 	private static final Logger logger = SeleniumRobotLogger.getLogger(BrowserInfo.class);
 
@@ -57,7 +58,8 @@ public class 	BrowserInfo {
 	public static final String GRID_BROWSER = "grid-browser";
 	public static final String DEFAULT_BROWSER_PRODFILE = "default";
 	private static List<String> driverList;
-	
+
+	private boolean downloadDriver;
 	private String version;
 	private final boolean beta;
 	private final String path;
@@ -82,19 +84,7 @@ public class 	BrowserInfo {
 		driverFileSearched = true;
 		driverFileName = null;
 		path = GRID_BROWSER;
-	}
-	
-	/**
-	 * Create information about the 
-	 * @param browser			the browser
-	 * @param version			browser version
-	 * @param path				path to browser executable
-	 */
-	public BrowserInfo(BrowserType browser, String version, String path) {
-		this(browser, version, path, true, false);
-	}
-	public BrowserInfo(BrowserType browser, String version, boolean beta, String path) {
-		this(browser, version, path, true, beta);
+		this.downloadDriver = true;
 	}
 	
 	/**
@@ -103,11 +93,10 @@ public class 	BrowserInfo {
 	 * @param version			browser version
 	 * @param path				path to browser executable
 	 * @param check				do we check if browser path exists or not. Should not be used outside of tests
+	 * @param beta				is this a beta version
 	 */
-	public BrowserInfo(BrowserType browser, String version, String path, boolean check) {
-		this(browser, version, path, check, false);
-	}
 	public BrowserInfo(BrowserType browser, String version, String path, boolean check, boolean beta) {
+
 		this.browser = browser;
 		this.path = path;
 		this.beta = beta;
@@ -124,6 +113,7 @@ public class 	BrowserInfo {
 		}
 		
 		os = OSUtility.getCurrentPlatorm().toString().toLowerCase();
+		this.downloadDriver = false; // will be updated later
 		addDefaultUserProfilePath();
 	}
 	
@@ -139,12 +129,12 @@ public class 	BrowserInfo {
 				addFirefoxDefaultProfilePath();
 				break;
 			default:
-				driverFileName = null;
+				defaultProfilePath = null;
 		}
 	}
 	
 	public BrowserInfo getEmptyBrowserInfo() {
-		BrowserInfo info = new BrowserInfo(BrowserType.NONE, "", null);
+		BrowserInfo info = new BrowserInfo(BrowserType.NONE, "", null, true, false);
 		info.driverFileSearched = true;
 		info.driverFileName = null;
 		return info;
@@ -174,6 +164,9 @@ public class 	BrowserInfo {
 	}
 	
 	public void checkResourceExists() {
+		if (DRIVER_DOWNLOADED.equals(driverFileName)) {
+			return;
+		}
 		if (driverFileName != null && getClass().getClassLoader()
 				.getResourceAsStream(String.format("drivers/%s/%s%s", os, driverFileName, OSUtilityFactory.getInstance().getProgramExtension())) == null) {
 			throw new ConfigurationException(String.format("Driver file %s does not exist in resources", driverFileName));
@@ -253,6 +246,11 @@ public class 	BrowserInfo {
 	 * Find the most suitable driver when using chrome browser
 	 */
 	private void addChromeDriverFile() {
+		if (downloadDriver) {
+			driverFileName = DRIVER_DOWNLOADED;
+			return;
+		}
+
 		List<String> driverFiles = getDriverFiles();
 		driverFiles = driverFiles.stream()
 				.filter(s -> s.contains("chrome-") && s.startsWith("chromedriver_"))
@@ -285,6 +283,10 @@ public class 	BrowserInfo {
 	 * Add the most suitable chrome driver for android driver version
 	 */
 	private void addAndroidDriverFile() {
+		if (downloadDriver) {
+			driverFileName = DRIVER_DOWNLOADED;
+			return;
+		}
 		List<String> driverFiles = getDriverFiles();
 		driverFiles = driverFiles.stream()
 								.filter(s -> s.contains("android-") && s.startsWith("chromedriver_"))
@@ -315,25 +317,12 @@ public class 	BrowserInfo {
 		}
 	}
 	
-	/**
-     * use firefox (return true) if version is below 48
-     */
-    public static boolean useLegacyFirefoxVersion(String versionString) {
-    	Pattern regMozilla = Pattern.compile(".*?(\\d++)\\..*");
-    	Matcher versionMatcher = regMozilla.matcher(versionString);
-		if (versionMatcher.matches()) {
-			String version = versionMatcher.group(1);
-			if (Integer.parseInt(version) < 48) {
-				return true;
-			}
-		} 
-		return false;
-    }
-	
 	private void addFirefoxDriverFile() {
-		if (!useLegacyFirefoxVersion(version)) {
-			driverFileName = "geckodriver";
+		if (downloadDriver) {
+			driverFileName = DRIVER_DOWNLOADED;
+			return;
 		}
+		driverFileName = "geckodriver";
 	}
 	
 	private void addChromeDefaultProfilePath() {
@@ -413,6 +402,11 @@ public class 	BrowserInfo {
 	 */
 	private void addEdgeDriverFile() {
 
+		if (downloadDriver) {
+			driverFileName = DRIVER_DOWNLOADED;
+			return;
+		}
+
 		List<String> driverFiles = getDriverFiles();
 		driverFiles = driverFiles.stream()
 				.filter(s -> s.contains("edge-") && s.startsWith("edgedriver_"))
@@ -488,9 +482,16 @@ public class 	BrowserInfo {
 		return browser;
 	}
 
-	public String getDriverFileName() {
+	/**
+	 * Get the driver file name
+	 * @param downloadDriver	true if driver will be automatically downloaded
+	 * @return the driver file name (or '')
+	 */
+	public String getDriverFileName(boolean downloadDriver) {
+
 		if (!driverFileSearched) {
 			try {
+				this.downloadDriver = downloadDriver;
 				addDriverFile();
 			} finally {
 				driverFileSearched = true;

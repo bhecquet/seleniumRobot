@@ -267,7 +267,7 @@ public class OSUtilityWindows extends OSUtility {
 			
 		Map<BrowserType, List<BrowserInfo>> browserList = new EnumMap<>(BrowserType.class);
 		
-		browserList.put(BrowserType.HTMLUNIT, List.of(new BrowserInfo(BrowserType.HTMLUNIT, BrowserInfo.LATEST_VERSION, null)));
+		browserList.put(BrowserType.HTMLUNIT, List.of(new BrowserInfo(BrowserType.HTMLUNIT, BrowserInfo.LATEST_VERSION, null, true, false)));
 		
 		// look for Firefox
 		try {
@@ -275,7 +275,7 @@ public class OSUtilityWindows extends OSUtility {
 			
 			for (String firefoxPath: searchFirefoxVersions()) {
 				String version = getFirefoxVersion(firefoxPath);
-				browserList.get(BrowserType.FIREFOX).add(new BrowserInfo(BrowserType.FIREFOX, extractFirefoxVersion(version), firefoxPath));
+				browserList.get(BrowserType.FIREFOX).add(new BrowserInfo(BrowserType.FIREFOX, extractFirefoxVersion(version), firefoxPath, true, false));
 			}
 		} catch (IndexOutOfBoundsException | ConfigurationException e) {
 			// ignore
@@ -290,7 +290,7 @@ public class OSUtilityWindows extends OSUtility {
 			String chromePath = Advapi32Util.registryGetStringValue(WinReg.HKEY_LOCAL_MACHINE, "Software\\Classes\\ChromeHTML\\shell\\open\\command", "");
 			chromePath = chromePath.split(EXE_EXT_QUOTE)[0].replace("\"", "") + ".exe";
 			String version = getWindowsChromeVersion(chromePath);
-			browserList.get(BrowserType.CHROME).add(new BrowserInfo(BrowserType.CHROME, extractChromeVersion("Google Chrome " + version), false, chromePath));
+			browserList.get(BrowserType.CHROME).add(new BrowserInfo(BrowserType.CHROME, extractChromeVersion("Google Chrome " + version), chromePath, true, false));
 		} catch (Win32Exception | ConfigurationException e) {
 			logger.warn("Error searching chrome installations: {}", e.getMessage());
 		}
@@ -301,7 +301,7 @@ public class OSUtilityWindows extends OSUtility {
 			chromeBetaPath = chromeBetaPath.split(EXE_EXT_QUOTE)[0].replace("\"", "") + ".exe";
 			String versionBeta;
 			versionBeta = getWindowsBetaChromeVersion(chromeBetaPath);
-			browserList.get(BrowserType.CHROME).add(new BrowserInfo(BrowserType.CHROME, extractChromeVersion("Google Chrome " + versionBeta), true, chromeBetaPath));
+			browserList.get(BrowserType.CHROME).add(new BrowserInfo(BrowserType.CHROME, extractChromeVersion("Google Chrome " + versionBeta), chromeBetaPath, true, true));
 
 		} catch (Win32Exception | ConfigurationException e) {
 			logger.warn("Error searching Beta chrome installations: {}", e.getMessage());
@@ -312,7 +312,7 @@ public class OSUtilityWindows extends OSUtility {
 			Advapi32Util.registryGetStringValue(WinReg.HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\IEXPLORE.EXE", "");
 			String version = getIeVersionFromRegistry();
 			
-			browserList.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, extractIEVersion(version), null)));
+			browserList.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, extractIEVersion(version), null, true, false)));
 		} catch (Win32Exception | ConfigurationException e) {
 			logger.warn("Error searching Internet explorer installations: {}", e.getMessage());
 		}
@@ -324,7 +324,7 @@ public class OSUtilityWindows extends OSUtility {
 			String version = getWindowsEdgeVersion(edgePath);
 			
 			if (version != null && !version.isEmpty()) {
-				browserList.get(BrowserType.EDGE).add(new BrowserInfo(BrowserType.EDGE, extractEdgeVersion(version), false, Paths.get(edgePath, MSEDGE_EXE).toString()));
+				browserList.get(BrowserType.EDGE).add(new BrowserInfo(BrowserType.EDGE, extractEdgeVersion(version), Paths.get(edgePath, MSEDGE_EXE).toString(), true, false));
 			}
 		} catch (Win32Exception | ConfigurationException e) {
 			logger.warn("Error searching Edge chromium installations: {}", e.getMessage());
@@ -337,7 +337,7 @@ public class OSUtilityWindows extends OSUtility {
 			String versionBeta = getWindowsBetaEdgeVersion(edgePathBeta);
 
 			if (versionBeta != null && !versionBeta.isEmpty()) {
-				browserList.get(BrowserType.EDGE).add(new BrowserInfo(BrowserType.EDGE, extractEdgeVersion(versionBeta), true, Paths.get(edgePathBeta, MSEDGE_EXE).toString()));
+				browserList.get(BrowserType.EDGE).add(new BrowserInfo(BrowserType.EDGE, extractEdgeVersion(versionBeta), Paths.get(edgePathBeta, MSEDGE_EXE).toString(), true, true));
 			}
 
 		} catch (Win32Exception | ConfigurationException e) {

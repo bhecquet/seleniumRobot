@@ -64,7 +64,7 @@ public class TestSafariCapabilityFactory extends MockitoTest {
 	public void init() {
 		
 		Map<BrowserType, List<BrowserInfo>> browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.SAFARI, List.of(new BrowserInfo(BrowserType.SAFARI, "7.2", "", false)));
+		browserInfos.put(BrowserType.SAFARI, List.of(new BrowserInfo(BrowserType.SAFARI, "7.2", "", false, false)));
 
 		mockedOsUtility = mockStatic(OSUtility.class);
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);

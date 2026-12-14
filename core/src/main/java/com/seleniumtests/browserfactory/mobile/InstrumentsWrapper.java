@@ -93,7 +93,7 @@ public class InstrumentsWrapper {
 						((Map<String, String>)device).get("udid"), 
 						"iOS", 
 						version,
-                        List.of(new BrowserInfo(BrowserType.SAFARI, "latest", null)));
+                        List.of(new BrowserInfo(BrowserType.SAFARI, "latest", null, true, false)));
 				devList.add(dev);
 			}
 		}

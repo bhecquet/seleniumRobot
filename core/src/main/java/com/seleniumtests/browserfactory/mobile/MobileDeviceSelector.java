@@ -176,10 +176,10 @@ public class MobileDeviceSelector {
 			if (driverMode == DriverMode.LOCAL && !downloadDrivers) {
 				String chromeDriverFile = null;
 				if (BrowserType.BROWSER.toString().equalsIgnoreCase(capabilities.getBrowserName())) {
-					chromeDriverFile = selectedDevice.getBrowserInfo(BrowserType.BROWSER).getDriverFileName();
+					chromeDriverFile = selectedDevice.getBrowserInfo(BrowserType.BROWSER).getDriverFileName(downloadDrivers);
 				// by default, chrome is used on android devices (for webview)
 				} else if (selectedDevice.getBrowserInfo(BrowserType.CHROME) != null) {
-					chromeDriverFile = selectedDevice.getBrowserInfo(BrowserType.CHROME).getDriverFileName();
+					chromeDriverFile = selectedDevice.getBrowserInfo(BrowserType.CHROME).getDriverFileName(downloadDrivers);
 	        	}
 				if (chromeDriverFile != null) {
 					// driver extraction will be done later. For example in AppiumDriverFactory

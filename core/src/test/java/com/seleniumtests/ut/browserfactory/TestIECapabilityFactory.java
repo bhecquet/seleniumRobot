@@ -75,7 +75,7 @@ public class TestIECapabilityFactory extends MockitoTest {
 	public void init() {
 		
 		Map<BrowserType, List<BrowserInfo>> browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11", "", false)));
+		browserInfos.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11", "", false, false)));
 
 		mockedOsUtility = mockStatic(OSUtility.class);
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
@@ -232,8 +232,8 @@ public class TestIECapabilityFactory extends MockitoTest {
 		when(config.getInitialUrl()).thenReturn("http://mysite");
 		
 		Map<BrowserType, List<BrowserInfo>> browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11", "", false)));
-		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.EDGE, "97.0", "", false)));
+		browserInfos.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11", "", false, false)));
+		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.EDGE, "97.0", "", false, false)));
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		
 		MutableCapabilities capa = new IECapabilitiesFactory(config).createCapabilities();
@@ -261,8 +261,8 @@ public class TestIECapabilityFactory extends MockitoTest {
 		when(config.getInitialUrl()).thenReturn("http://mysite");
 		
 		Map<BrowserType, List<BrowserInfo>> browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11", "", false)));
-		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.EDGE, "97.0", "", false)));
+		browserInfos.put(BrowserType.INTERNET_EXPLORER, List.of(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11", "", false, false)));
+		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.EDGE, "97.0", "", false, false)));
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		
 		MutableCapabilities capa = new IECapabilitiesFactory(config).createCapabilities();

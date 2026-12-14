@@ -535,14 +535,14 @@ public class SeleniumTestsContext {
     	if (getFirefoxBinPath() != null) {
     		String version = OSUtility.getFirefoxVersion(getFirefoxBinPath());
     		List<BrowserInfo> infos = installedBrowsers.getOrDefault(BrowserType.FIREFOX, new ArrayList<>());
-    		infos.add(new BrowserInfo(BrowserType.FIREFOX, OSUtility.extractFirefoxVersion(version), getFirefoxBinPath()));
+    		infos.add(new BrowserInfo(BrowserType.FIREFOX, OSUtility.extractFirefoxVersion(version), getFirefoxBinPath(), true, false));
     		installedBrowsers.put(BrowserType.FIREFOX, infos);
     	}
     	
     	if (getChromeBinPath() != null) {
     		String version = OSUtility.getChromeVersion(getChromeBinPath());
     		List<BrowserInfo> infos = installedBrowsers.getOrDefault(BrowserType.CHROME, new ArrayList<>());
-    		infos.add(new BrowserInfo(BrowserType.CHROME, OSUtility.extractChromeOrChromiumVersion(version), getChromeBinPath()));
+    		infos.add(new BrowserInfo(BrowserType.CHROME, OSUtility.extractChromeOrChromiumVersion(version), getChromeBinPath(), true, false));
     		installedBrowsers.put(BrowserType.CHROME, infos);
     	}
     }

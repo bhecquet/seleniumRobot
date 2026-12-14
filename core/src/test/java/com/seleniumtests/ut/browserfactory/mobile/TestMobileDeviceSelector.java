@@ -240,7 +240,7 @@ public class TestMobileDeviceSelector extends MockitoTest {
 	public void testCapabilitiesUpdateWithDriver() {
 		// available devices
 		List<MobileDevice> deviceList = new ArrayList<>();
-		BrowserInfo chromeInfo = new BrowserInfo(BrowserType.CHROME, "47.0", null);
+		BrowserInfo chromeInfo = new BrowserInfo(BrowserType.CHROME, "47.0", null, true, false);
 		chromeInfo.setDriverFileName("chromedriver.exe");
 		deviceList.add(new MobileDevice("nexus 5", "1234", "android", "5.0", List.of(chromeInfo)));
 		when(adbWrapper.getDeviceList()).thenReturn(deviceList);
@@ -265,7 +265,7 @@ public class TestMobileDeviceSelector extends MockitoTest {
 		try (MockedStatic<Files> mockedFiles = mockStatic(Files.class)) {
 			// available devices
 			List<MobileDevice> deviceList = new ArrayList<>();
-			BrowserInfo chromeInfo = new BrowserInfo(BrowserType.CHROME, "47.0", null);
+			BrowserInfo chromeInfo = new BrowserInfo(BrowserType.CHROME, "47.0", null, true, false);
 			chromeInfo.setDriverFileName("chromedriver.exe");
 			deviceList.add(new MobileDevice("nexus 5", "1234", "android", "5.0", List.of(chromeInfo)));
 			when(adbWrapper.getDeviceList()).thenReturn(deviceList);
@@ -292,7 +292,7 @@ public class TestMobileDeviceSelector extends MockitoTest {
 	public void testCapabilitiesUpdateWithDriverInAppTest() {
 		// available devices
 		List<MobileDevice> deviceList = new ArrayList<>();
-		BrowserInfo chromeInfo = new BrowserInfo(BrowserType.CHROME, "47.0", null);
+		BrowserInfo chromeInfo = new BrowserInfo(BrowserType.CHROME, "47.0", null, true, false);
 		chromeInfo.setDriverFileName("chromedriver.exe");
 		deviceList.add(new MobileDevice("nexus 5", "1234", "android", "5.0", List.of(chromeInfo)));
 		when(adbWrapper.getDeviceList()).thenReturn(deviceList);
@@ -314,11 +314,11 @@ public class TestMobileDeviceSelector extends MockitoTest {
 	public void testCapabilitiesUpdateWithDriverInAppTestNoDriver() {
 		// available devices
 		List<MobileDevice> deviceList = new ArrayList<>();
-		BrowserInfo chromeInfo = spy(new BrowserInfo(BrowserType.CHROME, "47.0", null));
+		BrowserInfo chromeInfo = spy(new BrowserInfo(BrowserType.CHROME, "47.0", null, true, false));
 
 		deviceList.add(new MobileDevice("nexus 5", "1234", "android", "5.0", List.of(chromeInfo)));
 		when(adbWrapper.getDeviceList()).thenReturn(deviceList);
-		doThrow(new ConfigurationException("Chrome version 47 does not have any associated driver, update seleniumRobot version")).when(chromeInfo).getDriverFileName();
+		doThrow(new ConfigurationException("Chrome version 47 does not have any associated driver, update seleniumRobot version")).when(chromeInfo).getDriverFileName(anyBoolean());
 
 		UiAutomator2Options requestedCaps = new UiAutomator2Options();
 		requestedCaps.setDeviceName("Nexus 5").setApp("myApp.apk");
@@ -336,7 +336,7 @@ public class TestMobileDeviceSelector extends MockitoTest {
 	public void testCapabilitiesUpdateWithDriverNonLocal() {
 		// available devices
 		List<MobileDevice> deviceList = new ArrayList<>();
-		BrowserInfo chromeInfo = new BrowserInfo(BrowserType.BROWSER, "47.0", null);
+		BrowserInfo chromeInfo = new BrowserInfo(BrowserType.BROWSER, "47.0", null, true, false);
 		chromeInfo.setDriverFileName("chromedriver2.exe");
 		deviceList.add(new MobileDevice("nexus 5", "1234", "android", "5.0", List.of(chromeInfo)));
 		when(adbWrapper.getDeviceList()).thenReturn(deviceList);

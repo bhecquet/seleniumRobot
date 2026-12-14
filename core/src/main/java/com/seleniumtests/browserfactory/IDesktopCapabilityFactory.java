@@ -94,7 +94,8 @@ public abstract class IDesktopCapabilityFactory extends ICapabilitiesFactory {
 			}
 		}
 
-    	String newDriverPath = Boolean.TRUE.equals(webDriverConfig.getDownloadDrivers()) ? null: new DriverExtractor().extractDriver(selectedBrowserInfo.getDriverFileName());
+		// in case downloadDriver=true, getDriverFileName will return empty string for all drivers that support downloading => driverExtractor doesn't extract anything
+    	String newDriverPath = new DriverExtractor().extractDriver(selectedBrowserInfo.getDriverFileName(webDriverConfig.getDownloadDrivers()));
     	if (driverPath != null) {
     		newDriverPath = driverPath;
     		logger.info("using user defined driver from: {}", driverPath);

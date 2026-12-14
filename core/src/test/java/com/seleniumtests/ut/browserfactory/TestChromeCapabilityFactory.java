@@ -75,7 +75,7 @@ public class TestChromeCapabilityFactory extends MockitoTest {
 	@BeforeMethod(groups= {"ut"})
 	public void init() {
 		browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.CHROME, List.of(new BrowserInfo(BrowserType.CHROME, CURRENT_CHROME_VERSION, "", false)));
+		browserInfos.put(BrowserType.CHROME, List.of(new BrowserInfo(BrowserType.CHROME, CURRENT_CHROME_VERSION, "", false, false)));
 		mockedOsUtility = mockStatic(OSUtility.class, Mockito.CALLS_REAL_METHODS);
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		when(config.getTestContext()).thenReturn(context);
@@ -233,8 +233,8 @@ public class TestChromeCapabilityFactory extends MockitoTest {
 	public void testCreateDefaultCapabilitiesWithVersion() {
 
 		browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.CHROME, List.of(new BrowserInfo(BrowserType.CHROME, CURRENT_CHROME_VERSION, "", false),
-				new BrowserInfo(BrowserType.CHROME, NEXT_CHROME_VERSION, "", false)
+		browserInfos.put(BrowserType.CHROME, List.of(new BrowserInfo(BrowserType.CHROME, CURRENT_CHROME_VERSION, "", false, false),
+				new BrowserInfo(BrowserType.CHROME, NEXT_CHROME_VERSION, "", false, false)
 				));
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		
@@ -402,8 +402,8 @@ public class TestChromeCapabilityFactory extends MockitoTest {
 
 		// SeleniumTestsContext class adds a browserInfo when binary path is set
 		Map<BrowserType, List<BrowserInfo>> updatedBrowserInfos = new EnumMap<>(BrowserType.class);
-		updatedBrowserInfos.put(BrowserType.CHROME, List.of(new BrowserInfo(BrowserType.CHROME, CURRENT_CHROME_VERSION, "", false),
-																	new BrowserInfo(BrowserType.CHROME, NEXT_CHROME_VERSION, "/opt/chrome/bin/chrome", false)));
+		updatedBrowserInfos.put(BrowserType.CHROME, List.of(new BrowserInfo(BrowserType.CHROME, CURRENT_CHROME_VERSION, "", false, false),
+																	new BrowserInfo(BrowserType.CHROME, NEXT_CHROME_VERSION, "/opt/chrome/bin/chrome", false, false)));
 
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(updatedBrowserInfos);
 		

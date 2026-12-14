@@ -68,7 +68,7 @@ public class TestFirefoxCapabilitiesFactory extends MockitoTest {
 		mockedOsUtility = mockStatic(OSUtility.class, CALLS_REAL_METHODS);
 
 		Map<BrowserType, List<BrowserInfo>> browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.FIREFOX, List.of(new BrowserInfo(BrowserType.FIREFOX, "58.0", "/usr/bin/firefox", false)));
+		browserInfos.put(BrowserType.FIREFOX, List.of(new BrowserInfo(BrowserType.FIREFOX, "58.0", "/usr/bin/firefox", false, false)));
 
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		when(config.getTestContext()).thenReturn(context);
@@ -234,8 +234,8 @@ public class TestFirefoxCapabilitiesFactory extends MockitoTest {
 		
 		// SeleniumTestsContext class adds a browserInfo when binary path is set
 		Map<BrowserType, List<BrowserInfo>> updatedBrowserInfos = new EnumMap<>(BrowserType.class);
-		updatedBrowserInfos.put(BrowserType.FIREFOX, Arrays.asList(new BrowserInfo(BrowserType.FIREFOX, "57.0", "", false), 
-																	new BrowserInfo(BrowserType.FIREFOX, "58.0", "/opt/firefox/bin/firefox", false)));
+		updatedBrowserInfos.put(BrowserType.FIREFOX, Arrays.asList(new BrowserInfo(BrowserType.FIREFOX, "57.0", "", false, false),
+																	new BrowserInfo(BrowserType.FIREFOX, "58.0", "/opt/firefox/bin/firefox", false, false)));
 
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(updatedBrowserInfos);
 		

@@ -75,7 +75,7 @@ public class TestEdgeCapabilityFactory extends MockitoTest {
 	@BeforeMethod(groups= {"ut"})
 	public void init() {
 		browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.EDGE, RELEASE_VERSION, "", false)));
+		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.EDGE, RELEASE_VERSION, "", false, false)));
 		mockedOsUtility = mockStatic(OSUtility.class, Mockito.CALLS_REAL_METHODS);
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		when(config.getTestContext()).thenReturn(context);
@@ -228,8 +228,8 @@ public class TestEdgeCapabilityFactory extends MockitoTest {
 	public void testCreateDefaultCapabilitiesWithVersion() {
 
 		browserInfos = new EnumMap<>(BrowserType.class);
-		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.CHROME, RELEASE_VERSION, "", false),
-				new BrowserInfo(BrowserType.EDGE, BETA_VERSION, "", false)
+		browserInfos.put(BrowserType.EDGE, List.of(new BrowserInfo(BrowserType.CHROME, RELEASE_VERSION, "", false, false),
+				new BrowserInfo(BrowserType.EDGE, BETA_VERSION, "", false, false)
 		));
 		mockedOsUtility.when(() -> OSUtility.getInstalledBrowsersWithVersion(false)).thenReturn(browserInfos);
 		

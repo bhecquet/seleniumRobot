@@ -49,7 +49,7 @@ public class TestBrowserInfo extends MockitoTest {
 
 	@Test(groups={"ut"})
 	public void getDriverFiles() {
-		Assert.assertFalse(new BrowserInfo(BrowserType.CHROME, "58.0", null).getDriverFiles().isEmpty());
+		Assert.assertFalse(new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false).getDriverFiles().isEmpty());
 	}
 	
 	/**
@@ -58,13 +58,13 @@ public class TestBrowserInfo extends MockitoTest {
 	 */
 	@Test(groups= {"ut"})
 	public void testWrongVersion() {
-		BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.alpha", null);
+		BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.alpha", null, true, false);
 		Assert.assertEquals(bi.getVersion(), "0.0");
 	}
 	
 	@Test(groups= {"ut"})
 	public void testToString() {
-		BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58", "/usr/bin/chrome", false);
+		BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58", "/usr/bin/chrome", false, false);
 		Assert.assertEquals(bi.toString(), "CHROME v58 [/usr/bin/chrome]");
 	}
 	
@@ -73,21 +73,49 @@ public class TestBrowserInfo extends MockitoTest {
 	 */
 	@Test(groups= {"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testWrongPath() {
-		new BrowserInfo(BrowserType.CHROME, "58", "/home/tu/browser/chrome");
+		new BrowserInfo(BrowserType.CHROME, "58", "/home/tu/browser/chrome", true, false);
+	}
+
+	@Test(groups={"ut"})
+	public void testFirefoxVersion() {
+		List<String> driverList = List.of("geckodriver");
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.FIREFOX, "57.1", null, true, false));
+		when(bInfo.getDriverFiles()).thenReturn(driverList);
+		doNothing().when(bInfo).checkResourceExists();
+
+		Assert.assertEquals(bInfo.getDriverFileName(false), "geckodriver");
+	}
+
+	@Test(groups={"ut"})
+	public void testFirefoxVersionDownloaded() {
+		List<String> driverList = List.of("geckodriver");
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.FIREFOX, "57.1", null, true, false));
+		when(bInfo.getDriverFiles()).thenReturn(driverList);
+		doNothing().when(bInfo).checkResourceExists();
+
+		Assert.assertEquals(bInfo.getDriverFileName(true), "");
 	}
 
 	@Test(groups={"ut"})
 	public void testEdgeVersion() {
 		if (SystemUtils.IS_OS_WINDOWS) {
-			BrowserInfo bInfo = new BrowserInfo(BrowserType.EDGE, "156.0", null);
-			Assert.assertEquals(bInfo.getDriverFileName(), "edgedriver_156.0_edge-156-157");
+			BrowserInfo bInfo = new BrowserInfo(BrowserType.EDGE, "156.0", null, true, false);
+			Assert.assertEquals(bInfo.getDriverFileName(false), "edgedriver_156.0_edge-156-157");
+		}
+	}
+
+	@Test(groups={"ut"})
+	public void testEdgeVersionDownloaded() {
+		if (SystemUtils.IS_OS_WINDOWS) {
+			BrowserInfo bInfo = new BrowserInfo(BrowserType.EDGE, "156.0", null, true, false);
+			Assert.assertEquals(bInfo.getDriverFileName(true), "");
 		}
 	}
 	
 	@Test(groups={"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testDriverDoesNotExist() {
-		BrowserInfo bInfo = new BrowserInfo(BrowserType.EDGE, "10", null);
-		bInfo.getDriverFileName();
+		BrowserInfo bInfo = new BrowserInfo(BrowserType.EDGE, "10", null, true, false);
+		bInfo.getDriverFileName(false);
 	}
 	
 	/**
@@ -97,11 +125,11 @@ public class TestBrowserInfo extends MockitoTest {
 	public void testChromeVersionHighestDriverVersion() {
 
 		List<String> driverList = Arrays.asList("chromedriver_2.28_chrome-55-57_android_7.0.exe", "chromedriver_2.29_chrome-56-58_android_7.0.exe", "chromedriver_2.31_chrome-58-60.exe");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "58.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		Assert.assertEquals(bInfo.getDriverFileName(), "chromedriver_2.31_chrome-58-60");
+		Assert.assertEquals(bInfo.getDriverFileName(false), "chromedriver_2.31_chrome-58-60");
 	}
 	
 	/**
@@ -112,11 +140,11 @@ public class TestBrowserInfo extends MockitoTest {
 
 		try {
 			List<String> driverList = Arrays.asList("chromedriver_2.28_chrome-55-57_android_7.0.exe", "chromedriver_2.29_chrome-56-58_android_7.0.exe", "chromedriver_2.31_chrome-58-60.exe");
-			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "58.0", null));
+			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false));
 			BrowserInfo.setDriverList(driverList);
 			doNothing().when(bInfo).checkResourceExists();
 
-			Assert.assertEquals(bInfo.getDriverFileName(), "chromedriver_2.31_chrome-58-60");
+			Assert.assertEquals(bInfo.getDriverFileName(false), "chromedriver_2.31_chrome-58-60");
 		} finally {
 			BrowserInfo.setDriverList(null);
 		}
@@ -128,11 +156,11 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"})
 	public void testChromeVersionMiddleRange() {
 		List<String> driverList = Arrays.asList("chromedriver_2.28_chrome-55-57_android_7.0", "chromedriver_2.29_chrome-56-58_android_7.0", "chromedriver_2.31_chrome-58-60");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "57.1", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "57.1", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		Assert.assertEquals(bInfo.getDriverFileName(), "chromedriver_2.29_chrome-56-58_android_7.0");
+		Assert.assertEquals(bInfo.getDriverFileName(false), "chromedriver_2.29_chrome-56-58_android_7.0");
 	}
 	
 	/**
@@ -141,11 +169,21 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testChromeVersionNotFound() {
 		List<String> driverList = Arrays.asList("chromedriver_2.28_chrome-55-57_android_7.0", "chromedriver_2.29_chrome-56-58_android_7.0", "chromedriver_2.31_chrome-58-60");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "1.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "1.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		bInfo.getDriverFileName();
+		bInfo.getDriverFileName(false);
+	}
+
+	@Test(groups={"ut"})
+	public void testChromeVersionDownloaded() {
+		List<String> driverList = Arrays.asList("chromedriver_2.28_chrome-55-57_android_7.0", "chromedriver_2.29_chrome-56-58_android_7.0", "chromedriver_2.31_chrome-58-60");
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "57.1", null, true, false));
+		when(bInfo.getDriverFiles()).thenReturn(driverList);
+		doNothing().when(bInfo).checkResourceExists();
+
+		Assert.assertEquals(bInfo.getDriverFileName(true), "");
 	}
 	
 	/**
@@ -155,11 +193,11 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"})
 	public void testChromeVersionHigherThanDriverVersion() {
 		List<String> driverList = Arrays.asList("chromedriver_2.28_chrome-55-57_android_7.0", "chromedriver_2.29_chrome-56-58_android_7.0", "chromedriver_2.31_chrome-58-60");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "70.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "70.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		Assert.assertEquals(bInfo.getDriverFileName(), "chromedriver_2.31_chrome-58-60");
+		Assert.assertEquals(bInfo.getDriverFileName(false), "chromedriver_2.31_chrome-58-60");
 	}
 	
 	/**
@@ -168,11 +206,11 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testChromeVersionNoDriver() {
 		List<String> driverList = List.of("chromedriver_2.20_android-6.0");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "70.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "70.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		bInfo.getDriverFileName();
+		bInfo.getDriverFileName(false);
 	}
 	
 	/**
@@ -181,11 +219,11 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testChromeVersionBadPattern() {
 		List<String> driverList = List.of("chromedriver_2.20_chrome-55.0-57.0");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		bInfo.getDriverFileName();
+		bInfo.getDriverFileName(false);
 	}
 
 	
@@ -196,11 +234,11 @@ public class TestBrowserInfo extends MockitoTest {
 	public void testAndroidVersionExactMatch() {
 
 		List<String> driverList = Arrays.asList("chromedriver_2.20_chrome-55-57_android-6.0.exe", "chromedriver_2.29_chrome-56-58_android-7.0", "chromedriver_2.31_chrome-58-60");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "6.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "6.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		Assert.assertEquals(bInfo.getDriverFileName(), "chromedriver_2.20_chrome-55-57_android-6.0");
+		Assert.assertEquals(bInfo.getDriverFileName(false), "chromedriver_2.20_chrome-55-57_android-6.0");
 	}
 	
 	/**
@@ -210,11 +248,11 @@ public class TestBrowserInfo extends MockitoTest {
 	public void testAndroidVersionWrongPattern()  {
 		
 		List<String> driverList = List.of("chromedriver_2.20_chrome-55-57_android-6");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "6.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "6.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		bInfo.getDriverFileName();
+		bInfo.getDriverFileName(false);
 	}
 	
 	/**
@@ -224,11 +262,11 @@ public class TestBrowserInfo extends MockitoTest {
 	public void testAndroidVersionNoMatch() {
 		
 		List<String> driverList = Arrays.asList("chromedriver_2.20_chrome-55-57_android-6.0", "chromedriver_2.29_chrome-56-58_android-7.0", "chromedriver_2.31_chrome-58-60");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "5.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "5.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		bInfo.getDriverFileName();
+		bInfo.getDriverFileName(false);
 	}
 
 	/**
@@ -239,9 +277,9 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			String[] driversFiles = new String[]{"windows/chromedriver_2.20_chrome-55-57_android-6.0.exe", "windows/chromedriver_2.29_chrome-56-58_android-7.0.exe", "windows/chromedriver_2.31_chrome-58-60.exe"};
+			String[] driversFiles = {"windows/chromedriver_2.20_chrome-55-57_android-6.0.exe", "windows/chromedriver_2.29_chrome-56-58_android-7.0.exe", "windows/chromedriver_2.31_chrome-58-60.exe"};
 
-			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null));
+			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null, true, false));
 			when(bInfo.getDriverListFromJarResources( "driver-list-windows.txt")).thenReturn(driversFiles);
 
 			Assert.assertEquals(bInfo.getDriverFiles().size(), 3);
@@ -256,7 +294,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null));
+			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null, true, false));
 			when(bInfo.getDriverListFromJarResources("driver-list-windows.txt")).thenThrow(NullPointerException.class);
 
 			Assert.assertEquals(bInfo.getDriverFiles().size(), 3);
@@ -271,9 +309,9 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.LINUX);
 
-			String[] driversFiles = new String[]{"windows/chromedriver_2.20_chrome-55-57_android-6.0.exe", "windows/chromedriver_2.29_chrome-56-58_android-7.0.exe", "windows/chromedriver_2.31_chrome-58-60.exe"};
+			String[] driversFiles = {"windows/chromedriver_2.20_chrome-55-57_android-6.0.exe", "windows/chromedriver_2.29_chrome-56-58_android-7.0.exe", "windows/chromedriver_2.31_chrome-58-60.exe"};
 
-			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null));
+			BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.CHROME, "55.0", null, true, false));
 			when(bInfo.getDriverListFromJarResources("driver-list-linux.txt")).thenReturn(driversFiles);
 
 			Assert.assertEquals(bInfo.getDriverFiles().size(), 0);
@@ -287,17 +325,17 @@ public class TestBrowserInfo extends MockitoTest {
 	public void testAndroidVersionNoDriver() {
 		
 		List<String> driverList = List.of("chromedriver_2.31_chrome-58-60");
-		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "5.0", null));
+		BrowserInfo bInfo = spy(new BrowserInfo(BrowserType.BROWSER, "5.0", null, true, false));
 		when(bInfo.getDriverFiles()).thenReturn(driverList);
 		doNothing().when(bInfo).checkResourceExists();
 
-		bInfo.getDriverFileName();
+		bInfo.getDriverFileName(false);
 	}
 	
 	@Test(groups= {"ut"})
 	public void testHighestDriverVersion() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null, true, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 		
 		BrowserInfo highestBi = BrowserInfo.getHighestDriverVersion(Arrays.asList(bi1, bi2));
 		Assert.assertEquals(highestBi, bi2);
@@ -305,8 +343,8 @@ public class TestBrowserInfo extends MockitoTest {
 	
 	@Test(groups= {"ut"})
 	public void testHighestDriverVersionNullBrowserInfo() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null, true, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 		
 		BrowserInfo highestBi = BrowserInfo.getHighestDriverVersion(Arrays.asList(bi1, null, bi2));
 		Assert.assertEquals(highestBi, bi2);
@@ -314,8 +352,8 @@ public class TestBrowserInfo extends MockitoTest {
 	
 	@Test(groups= {"ut"})
 	public void testGetInfoFromVersion() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null, true, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 		
 		BrowserInfo biFromVersion = BrowserInfo.getInfoFromVersion("58.0", Arrays.asList(bi1, bi2));
 		Assert.assertEquals(biFromVersion, bi2);
@@ -323,8 +361,8 @@ public class TestBrowserInfo extends MockitoTest {
 	
 	@Test(groups= {"ut"})
 	public void testGetInfoFromVersionNullInfo() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null, true, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 		
 		BrowserInfo biFromVersion = BrowserInfo.getInfoFromVersion("58.0", Arrays.asList(bi1, null, bi2));
 		Assert.assertEquals(biFromVersion, bi2);
@@ -332,16 +370,16 @@ public class TestBrowserInfo extends MockitoTest {
 	
 	@Test(groups= {"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testGetInfoFromNonExistentVersion() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", null, true, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 		
 		BrowserInfo.getInfoFromVersion("57.0", Arrays.asList(bi1, bi2));
 	}
 	
 	@Test(groups= {"ut"})
 	public void testGetInfoFromPath() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", "/home/tu/chrome", false);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", "/home/tu/chrome2", false);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", "/home/tu/chrome", false, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", "/home/tu/chrome2", false, false);
 		
 		BrowserInfo biFromVersion = BrowserInfo.getInfoFromBinary("/home/tu/chrome2", Arrays.asList(bi1, bi2));
 		Assert.assertEquals(biFromVersion, bi2);
@@ -349,8 +387,8 @@ public class TestBrowserInfo extends MockitoTest {
 	
 	@Test(groups= {"ut"})
 	public void testGetInfoFromPathNullInfo() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", "/home/tu/chrome", false);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", "/home/tu/chrome2", false);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", "/home/tu/chrome", false, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", "/home/tu/chrome2", false, false);
 		
 		BrowserInfo biFromVersion = BrowserInfo.getInfoFromBinary("/home/tu/chrome2", Arrays.asList(bi1, null, bi2));
 		Assert.assertEquals(biFromVersion, bi2);
@@ -358,8 +396,8 @@ public class TestBrowserInfo extends MockitoTest {
 	
 	@Test(groups= {"ut"}, expectedExceptions=ConfigurationException.class)
 	public void testGetInfoFromNonExistentPath() {
-		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", "/home/tu/chrome", false);
-		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", "/home/tu/chrome2", false);
+		BrowserInfo bi1 = new BrowserInfo(BrowserType.CHROME, "48.0", "/home/tu/chrome", false, false);
+		BrowserInfo bi2 = new BrowserInfo(BrowserType.CHROME, "58.0", "/home/tu/chrome2", false, false);
 		
 		BrowserInfo.getInfoFromBinary("/home/tu/chrome3", Arrays.asList(bi1, bi2));
 	}
@@ -369,7 +407,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().replace("\\", "/").matches("C:/Users/.*?/AppData/Local/Microsoft/Edge/User Data"));
 		}
 	}
@@ -379,7 +417,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", true, null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null, true, true);
 			Assert.assertTrue(bi.getDefaultProfilePath().replace("\\", "/").matches("C:/Users/.*?/AppData/Local/Microsoft/Edge Beta/User Data"));
 		}
 	}
@@ -389,7 +427,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.LINUX);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/home/.*?/.config/edge"));
 		}
 	}
@@ -399,7 +437,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.LINUX);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", true, null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null, true, true);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/home/.*?/.config/edge-beta"));
 		}
 	}
@@ -409,7 +447,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.MAC);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/Users/.*?/Library/Application Support/Microsoft/Edge"));
 		}
 	}
@@ -419,7 +457,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.MAC);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", true, null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.EDGE, "90.0", null, true, true);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/Users/.*?/Library/Application Support/Microsoft/Edge Beta"));
 		}
 	}
@@ -429,7 +467,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().replace("\\", "/").matches("C:/Users/.*?/AppData/Local/Google/Chrome/User Data"));
 		}
 	}
@@ -439,7 +477,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", true, null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, true);
 			Assert.assertTrue(bi.getDefaultProfilePath().replace("\\", "/").matches("C:/Users/.*?/AppData/Local/Google/Chrome Beta/User Data"));
 		}
 	}
@@ -450,7 +488,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.LINUX);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/home/.*?/.config/google-chrome"));
 		}
 	}
@@ -460,7 +498,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.LINUX);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", true, null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, true);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/home/.*?/.config/google-chrome-beta"));
 		}
 	}
@@ -470,7 +508,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.MAC);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/Users/.*?/Library/Application Support/Google/Chrome"));
 		}
 	}
@@ -480,7 +518,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.MAC);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", true, null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.CHROME, "58.0", null, true, true);
 			Assert.assertTrue(bi.getDefaultProfilePath().matches("/Users/.*?/Library/Application Support/Google/Chrome Beta"));
 		}
 	}
@@ -490,7 +528,7 @@ public class TestBrowserInfo extends MockitoTest {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class)) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.FIREFOX, "58.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.FIREFOX, "58.0", null, true, false);
 			Assert.assertTrue(bi.getDefaultProfilePath().replace("\\", "/").matches("C:/Users/.*?/AppData/Roaming/Mozilla/Firefox/Profiles/.*\\.default"));
 		}
 	}
@@ -498,14 +536,14 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"})
 	public void testGetDefaultFirefoxLinuxProfile() {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class);
-			MockedStatic<Files> mockedFiles = mockStatic(Files.class);
+			MockedStatic<Files> mockedFiles = mockStatic(Files.class)
 		) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.LINUX);
 			mockedFiles.when(() -> Files.list(any(Path.class))).thenReturn(streamPaths);
 			when(streamPaths.filter(any(Predicate.class))).thenReturn(streamPaths);
 			when(streamPaths.toList()).thenReturn(Collections.singletonList(Paths.get("/home/user/.mozilla/firefox")));
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.FIREFOX, "58.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.FIREFOX, "58.0", null, true, false);
 
 			Assert.assertEquals(bi.getDefaultProfilePath().replace("\\", "/"), "/home/user/.mozilla/firefox");
 		}
@@ -514,7 +552,7 @@ public class TestBrowserInfo extends MockitoTest {
 	@Test(groups={"ut"})
 	public void testGetDefaultFirefoxMacProfile() {
 		try (MockedStatic<OSUtility> mockedOsUtility = mockStatic(OSUtility.class);
-			 MockedStatic<Files> mockedFiles = mockStatic(Files.class);
+			 MockedStatic<Files> mockedFiles = mockStatic(Files.class)
 		) {
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.WINDOWS);
 			mockedOsUtility.when(OSUtility::getCurrentPlatorm).thenReturn(Platform.MAC);
@@ -522,7 +560,7 @@ public class TestBrowserInfo extends MockitoTest {
 			when(streamPaths.filter(any(Predicate.class))).thenReturn(streamPaths);
 			when(streamPaths.toList()).thenReturn(Collections.singletonList(Paths.get("/Users/user/Library/Application Support/Firefox/Profiles/")));
 
-			BrowserInfo bi = new BrowserInfo(BrowserType.FIREFOX, "58.0", null);
+			BrowserInfo bi = new BrowserInfo(BrowserType.FIREFOX, "58.0", null, true, false);
 
 			Assert.assertEquals(bi.getDefaultProfilePath().replace("\\", "/"), "/Users/user/Library/Application Support/Firefox/Profiles");
 		}

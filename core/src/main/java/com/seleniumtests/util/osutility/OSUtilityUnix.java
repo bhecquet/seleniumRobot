@@ -119,7 +119,7 @@ public class OSUtilityUnix extends OSUtility {
 	public Map<BrowserType, List<BrowserInfo>> discoverInstalledBrowsersWithVersion(boolean discoverBetaBrowsers) {
 		Map<BrowserType, List<BrowserInfo>> browserList = new EnumMap<>(BrowserType.class);
 		
-		browserList.put(BrowserType.HTMLUNIT, List.of(new BrowserInfo(BrowserType.HTMLUNIT, BrowserInfo.LATEST_VERSION, null)));
+		browserList.put(BrowserType.HTMLUNIT, List.of(new BrowserInfo(BrowserType.HTMLUNIT, BrowserInfo.LATEST_VERSION, null, true, false)));
 
 		String firefoxLocation = OSCommand.executeCommandAndWait(new String[] {WHICH_COMMAND, "firefox"}).trim();
 		String iceweaselLocation = OSCommand.executeCommandAndWait(new String[] {WHICH_COMMAND, "iceweasel"}).trim();
@@ -129,25 +129,25 @@ public class OSUtilityUnix extends OSUtility {
 		if (!firefoxLocation.isEmpty() && !firefoxLocation.contains(WHICH_ERROR)) {
 			String version = getFirefoxVersion("firefox");
             List<BrowserInfo> arrayFirefox = new ArrayList<>();
-            arrayFirefox.add(new BrowserInfo(BrowserType.FIREFOX, extractFirefoxVersion(version), firefoxLocation));
+            arrayFirefox.add(new BrowserInfo(BrowserType.FIREFOX, extractFirefoxVersion(version), firefoxLocation, true, false));
             browserList.put(BrowserType.FIREFOX, arrayFirefox);
 			
 		} else if (!iceweaselLocation.isEmpty() && !iceweaselLocation.contains(WHICH_ERROR)) {
 			String version = getFirefoxVersion("iceweasel");
             List<BrowserInfo> arrayIceWeasel = new ArrayList<>();
-            arrayIceWeasel.add(new BrowserInfo(BrowserType.FIREFOX, extractFirefoxVersion(version), iceweaselLocation));
+            arrayIceWeasel.add(new BrowserInfo(BrowserType.FIREFOX, extractFirefoxVersion(version), iceweaselLocation, true, false));
             browserList.put(BrowserType.FIREFOX, arrayIceWeasel);
 		}
 		if (!chromiumLocation.isEmpty() && !chromiumLocation.contains(WHICH_ERROR)) {
 			String version = getChromeVersion("chromium-browser");
             List<BrowserInfo> arrayChromium = new ArrayList<>();
-            arrayChromium.add(new BrowserInfo(BrowserType.CHROME, extractChromiumVersion(version), chromiumLocation));
+            arrayChromium.add(new BrowserInfo(BrowserType.CHROME, extractChromiumVersion(version), chromiumLocation, true, false));
             browserList.put(BrowserType.CHROME, arrayChromium);
 			
 		} else if (!chromeLocation.isEmpty() && !chromeLocation.contains(WHICH_ERROR)) {
 			String version = getChromeVersion("google-chrome");
             List<BrowserInfo> arrayChrome = new ArrayList<>();
-            arrayChrome.add(new BrowserInfo(BrowserType.CHROME, extractChromeVersion(version), chromeLocation));
+            arrayChrome.add(new BrowserInfo(BrowserType.CHROME, extractChromeVersion(version), chromeLocation, true, false));
             browserList.put(BrowserType.CHROME, arrayChrome);
 		} 
 		

@@ -131,20 +131,20 @@ public class AdbWrapper {
 				String chromeVersion = OSCommand.executeCommandAndWait(new String[] {adbCommand, "-s", deviceId, SHELL, "\"dumpsys package com.android.chrome | grep versionName\""});
 				Matcher versionMatcher = REG_CHROME_VERSION_NAME.matcher(chromeVersion.split("\\n")[0].trim());
 				if (versionMatcher.matches()) {
-					browsers.add(new BrowserInfo(BrowserType.CHROME, versionMatcher.group(1), null));
+					browsers.add(new BrowserInfo(BrowserType.CHROME, versionMatcher.group(1), null, true, false));
 				} else {
 					logger.error("Cannot parse chrome version {}", chromeVersion);
-					browsers.add(new BrowserInfo(BrowserType.CHROME, chromeVersion, null));
+					browsers.add(new BrowserInfo(BrowserType.CHROME, chromeVersion, null, true, false));
 				}
 			}
 			if (line.contains("package:com.android.browser")) {
 				String androidVersion = OSCommand.executeCommandAndWait(new String[] {adbCommand, "-s", deviceId, SHELL, "\"dumpsys package com.android.browser | grep versionName\""});
 				Matcher versionMatcher = REG_BROWSER_VERSION_NAME.matcher(androidVersion.split("\\n")[0].trim());
 				if (versionMatcher.matches()) {
-					browsers.add(new BrowserInfo(BrowserType.BROWSER, versionMatcher.group(1), null));
+					browsers.add(new BrowserInfo(BrowserType.BROWSER, versionMatcher.group(1), null, true, false));
 				} else {
 					logger.error("Cannot parse android browser version {}", androidVersion);
-					browsers.add(new BrowserInfo(BrowserType.BROWSER, androidVersion, null));
+					browsers.add(new BrowserInfo(BrowserType.BROWSER, androidVersion, null, true, false));
 				}
 			}
 		}
