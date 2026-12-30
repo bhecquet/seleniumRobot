@@ -159,10 +159,11 @@ To have it, use the [https://repo.jenkins-ci.org](https://repo.jenkins-ci.org) r
 ```
 
 #### Download drivers ####
-From seleniumRobot 3.3.0, drivers are not provided anymore with source code, they are downloaded by a maven build (driver-download module)
-To setup environment, execute `mvn clean compile` on project `driver-download`
-If you are behind a corporate proxy, you should already have your settings.xml configured to use it.
-/!\ you *MUST* have a configuration for http *and* https proxy. Else, download won't be possible
+You are advised to enable automatic driver download using `-DdownloadDrivers=true` flag
+Else seleniumRobot-driver package will be used but 5.2.1 will be the last published version so further chrome/edge/firefox drivers won't be provided anymore
+
+If you still want to use the package with newer versions build it on you own.
+The only driver that is different in package from what selenium project provides is IEDriverServer which allows attaching existing process. For other drivers, there is no behavior difference
 
 
 ### 2 Execution environment ###
