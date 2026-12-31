@@ -17,6 +17,7 @@
  */
 package com.seleniumtests.it.driver;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -68,6 +69,7 @@ import com.seleniumtests.util.helper.WaitHelper;
 import com.seleniumtests.util.logging.SeleniumRobotLogger;
 import com.seleniumtests.util.osutility.OSCommand;
 import com.seleniumtests.util.osutility.OSUtility;
+import com.seleniumtests.util.osutility.OSUtilityFactory;
 
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
@@ -646,6 +648,75 @@ public class TestWebUiDriver extends ReporterTest {
 		WebDriver driverAttached = WebUIDriver.getWebDriver(true, BrowserType.INTERNET_EXPLORER, "second", 0);
 		Assert.assertEquals(driverAttached.getCurrentUrl(), serverUrl); // check we are connected to the first started browser
 		driverAttached.get("about:blank"); // check we can control the browser
+	}
+
+	private void cleanDriverCache() {
+		for (String driverProcess: new String[] {"chromedriver", "msedgedriver", "geckodriver"}) {
+			try {
+				OSUtilityFactory.getInstance().killProcessByName(driverProcess, true);
+			} catch (Exception e) {
+				logger.warn("Cannot kill process {}: {}", driverProcess, e.getMessage());
+			}
+		}
+		Path seleniumCache = BrowserInfo.getDriverCachePath();
+		try {
+			FileUtils.deleteDirectory(seleniumCache.toFile());
+		} catch (IOException e) {
+			logger.error("Cannot delete {} folder", seleniumCache);
+		}
+	}
+
+	@Test(groups={"it"})
+	public void testDownloadChromeDriver() {
+		cleanDriverCache();
+		SeleniumTestsContextManager.getThreadContext().setTestType(TestType.WEB);
+		SeleniumTestsContextManager.getThreadContext().setDownloadDrivers(true);
+
+		// creates the first driver
+		CustomEventFiringWebDriver driver1 = WebUIDriver.getWebDriver(true, BrowserType.CHROME, "main", null);
+		driver1.get("chrome://settings/");
+
+		Path seleniumCache = BrowserInfo.getDriverCachePath();
+		File[] drivers = seleniumCache.toFile().listFiles();
+		Assert.assertNotNull(drivers);
+		Assert.assertTrue(drivers.length > 0);
+		Assert.assertTrue(drivers[0].getName().contains("chromedriver"));
+	}
+
+	@Test(groups={"it"})
+	public void testDownloadEdgeDriver() {
+		cleanDriverCache();
+		SeleniumTestsContextManager.getThreadContext().setTestType(TestType.WEB);
+		SeleniumTestsContextManager.getThreadContext().setDownloadDrivers(true);
+		SeleniumTestsContextManager.getThreadContext().setBrowser("edge");
+		SeleniumTestsContextManager.getThreadContext().setEdgeUserProfilePath("default");
+
+		// creates the first driver
+		CustomEventFiringWebDriver driver1 = WebUIDriver.getWebDriver(true, BrowserType.EDGE, "main", null);
+		driver1.get("edge://settings/");
+
+		Path seleniumCache = BrowserInfo.getDriverCachePath();
+		File[] drivers = seleniumCache.toFile().listFiles();
+		Assert.assertNotNull(drivers);
+		Assert.assertTrue(drivers.length > 0);
+		Assert.assertTrue(drivers[1].getName().contains("msedgedriver"));
+	}
+
+	@Test(groups={"it"})
+	public void testDownloadFirefoxDriver() {
+		cleanDriverCache();
+		SeleniumTestsContextManager.getThreadContext().setTestType(TestType.WEB);
+		SeleniumTestsContextManager.getThreadContext().setDownloadDrivers(true);
+
+		// creates the first driver
+		CustomEventFiringWebDriver driver1 = WebUIDriver.getWebDriver(true, BrowserType.FIREFOX, "main", null);
+		driver1.get("https://www.google.fr");
+
+		Path seleniumCache = BrowserInfo.getDriverCachePath();
+		File[] drivers = seleniumCache.toFile().listFiles();
+		Assert.assertNotNull(drivers);
+		Assert.assertTrue(drivers.length > 0);
+		Assert.assertTrue(drivers[0].getName().contains("geckodriver"));
 	}
 	
 	@AfterMethod(groups={"it"}, alwaysRun = true)

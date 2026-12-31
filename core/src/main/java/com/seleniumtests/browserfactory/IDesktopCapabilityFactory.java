@@ -86,7 +86,7 @@ public abstract class IDesktopCapabilityFactory extends ICapabilitiesFactory {
 		}
 
 		if (Boolean.TRUE.equals(webDriverConfig.getDownloadDrivers())) {
-			Path seleniumCache = Paths.get(System.getProperty("user.home"), ".cache", "selenium");
+			Path seleniumCache = BrowserInfo.getDriverCachePath();
 			try {
 				Files.createDirectories(seleniumCache);
 			} catch (IOException e) {
@@ -106,7 +106,9 @@ public abstract class IDesktopCapabilityFactory extends ICapabilitiesFactory {
     		if (!OSUtility.isWindows() && !new File(newDriverPath).setExecutable(true)) {
                 logger.error("Error setting executable on driver {}", newDriverPath);
             }
-    	}
+    	} else {
+			logger.info("Driver for {} will be downloaded", selectedBrowserInfo.getBrowser());
+		}
 		
         return selectedBrowserInfo;
     }

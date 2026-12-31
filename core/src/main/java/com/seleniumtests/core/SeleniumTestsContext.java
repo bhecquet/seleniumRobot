@@ -228,7 +228,7 @@ public class SeleniumTestsContext {
 	public static final boolean DEFAULT_SET_ASSUME_UNTRUSTED_CERTIFICATE_ISSUER = true;
 	public static final String DEFAULT_BROWSER = "none";
 	public static final boolean DEFAULT_BETA_BROWSER = false;
-    public static final boolean DEFAULT_DOWNLOAD_DRIVERS = false;
+    public static final boolean DEFAULT_DOWNLOAD_DRIVERS = true;
     public static final boolean DEFAULT_ALLOW_CONCURRENT_TESTS_ON_GRID = false;
 	public static final boolean DEFAULT_MANUAL_TEST_STEPS = false;
 	public static final boolean DEFAULT_HEADLESS_BROWSER = false;

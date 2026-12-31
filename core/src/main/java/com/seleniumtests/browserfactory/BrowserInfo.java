@@ -68,7 +68,11 @@ public class BrowserInfo {
 	private String defaultProfilePath;
 	private final BrowserType browser;
 	private boolean driverFileSearched = false;
-	
+
+	public static Path getDriverCachePath() {
+		return Paths.get(System.getProperty("user.home"), ".cache", "selenium");
+	}
+
 	/**
 	 * Creates a stub BrowserInfo with the information provided 
 	 */
@@ -272,7 +276,7 @@ public class BrowserInfo {
 			driverFileName = driverFiles.get(driverFiles.size() - 1);
 			
 			logger.warn("--------------------------------------------------------------------");
-			logger.warn("Chrome version {} does not have any associated driver, update seleniumRobot version, the latest driver has been used", chromeVersion);
+			logger.warn("Chrome version {} does not have any associated driver, enable 'downloadDrivers' or update seleniumRobot version, the latest driver has been used", chromeVersion);
 			logger.warn("--------------------------------------------------------------------");
 		} else if (driverFileName == null) {
 			throw new ConfigurationException(String.format("Chrome version %d does not have any associated driver, update seleniumRobot version", chromeVersion));
@@ -428,7 +432,7 @@ public class BrowserInfo {
 			driverFileName = driverFiles.get(driverFiles.size() - 1);
 			
 			logger.warn("--------------------------------------------------------------------");
-			logger.warn("Edge version {} does not have any associated driver, update seleniumRobot driver version, the latest driver has been used", edgeVersion);
+			logger.warn("Edge version {} does not have any associated driver, enable 'downloadDrivers' or update seleniumRobot driver version, the latest driver has been used", edgeVersion);
 			logger.warn("--------------------------------------------------------------------");
 		} else if (driverFileName == null) {
 			throw new ConfigurationException(String.format("Edge version %d does not have any associated driver, update seleniumRobot driver version", edgeVersion));

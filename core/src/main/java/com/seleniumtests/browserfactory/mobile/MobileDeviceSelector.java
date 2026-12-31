@@ -20,11 +20,11 @@ package com.seleniumtests.browserfactory.mobile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.seleniumtests.browserfactory.BrowserInfo;
 import io.appium.java_client.android.options.UiAutomator2Options;
 import io.appium.java_client.ios.options.XCUITestOptions;
 import io.appium.java_client.remote.options.BaseOptions;
@@ -155,7 +155,7 @@ public class MobileDeviceSelector {
 		capabilities.setCapability(CapabilityType.PLATFORM_NAME, selectedDevice.getPlatform());
 
 		if (downloadDrivers) {
-			Path seleniumCache = Paths.get(System.getProperty("user.home"), ".cache", "selenium");
+			Path seleniumCache = BrowserInfo.getDriverCachePath();
 			try {
 				Files.createDirectories(seleniumCache);
 			} catch (IOException e) {

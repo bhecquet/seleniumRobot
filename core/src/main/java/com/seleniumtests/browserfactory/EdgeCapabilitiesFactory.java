@@ -17,13 +17,18 @@
  */
 package com.seleniumtests.browserfactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.seleniumtests.core.SeleniumTestsContextManager;
+import org.apache.commons.io.FileUtils;
 import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.edge.EdgeDriverService;
 import org.openqa.selenium.edge.EdgeOptions;
@@ -141,6 +146,29 @@ public class EdgeCapabilitiesFactory extends ChromiumCapabilitiesFactory {
 	@Override
 	protected BrowserType getBrowserType() {
 		return BrowserType.EDGE;
+	}
+
+	/**
+	 * For Edge, we force copy of the profile, because it's not possible to reuse an existing profile (when organization force it, we need to connect to profile)
+	 */
+	@Override
+	protected Path copyDefaultProfile(BrowserInfo browserInfo) {
+		Path tempProfile = SeleniumTestsContextManager.getProfilesPath().resolve(browserInfo.getBrowser().name()).resolve(browserInfo.getBeta() ? "Beta" : "Release");
+
+		if (tempProfile.toFile().exists()) {
+			logger.info("{} clean profile folder", tempProfile);
+			FileUtils.deleteQuietly(tempProfile.toFile());
+		}
+
+		try {
+			logger.info("Copying default profile to {}", tempProfile);
+			Files.createDirectories(tempProfile);
+			FileUtils.copyDirectory(new File(browserInfo.getDefaultProfilePath()), tempProfile.toFile());
+		} catch (IOException e) {
+			logger.error("Error creating / copying profile directory: {}", tempProfile, e);
+		}
+
+		return tempProfile;
 	}
 
 }
