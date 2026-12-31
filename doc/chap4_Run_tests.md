@@ -75,9 +75,15 @@ These operations can be done using maven:
 - Install test application: `mvn -U org.apache.maven.plugins:maven-dependency-plugin:2.8:unpack -Dartifact=<app_groupId>:<app_artifactId>:RELEASE:zip -DoutputDirectory=<path_to_deployed_selenium_robot>  -Dmdep.overWriteReleases=true`
 
 Previous commands will take the last release by default, but you can replace 'RELEASE' by a specific version
+
+**Note on drivers**: We do not provide any new version of the seleniumRobot-xxx-driver package due to their size. Last version is 5.2.1
+To use the most recent browsers, use `-DdownloadDrivers=true` for local execution (see `--selenium-manager true` option for seleniumRobot grid)
+Package is still needed of Internet Explorer driver if you need attaching an existing instance
  
 #### Run ####
-Tests are run using command line (`;lib/drivers/*` is mandatory for seleniumRobot > 3.14.x)  : `java -cp seleniumRobot.jar;plugins/<app>-tests.jar;lib/drivers/* -D<option1>=<value1> -D<option2>=<value2> org.testng.TestNG <path_to_TestNG_xml_file>"`</br>
+Tests are run using command line : `java -cp seleniumRobot.jar;plugins/<app>-tests.jar;lib/drivers/* -DdownloadDrivers=true -D<option1>=<value1> -D<option2>=<value2> org.testng.TestNG <path_to_TestNG_xml_file>"`</br>
+
+(`;lib/drivers/*` is mandatory for seleniumRobot > 3.14.x **ONLY** if you need IE browser attaching), else, remove it IE driver will be downloaded
 
 Launch test from folder where seleniumRobot.jar is deployed!
 
